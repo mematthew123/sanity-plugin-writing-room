@@ -52,7 +52,7 @@ jobs:
         if: steps.changesets.outputs.published == 'true'
         env:
           GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
-          VERSION: ${{ fromJson(steps.changesets.outputs.publishedPackages)[0].version }}
+          VERSION: ${{ fromJson(steps.changesets.outputs['published-packages'])[0].version }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "::error::SITE_DISPATCH_TOKEN is not set, so the site was not told about $VERSION."
