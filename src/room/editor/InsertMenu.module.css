@@ -16,7 +16,8 @@
   transform: translateY(-50%);
   transition:
     color var(--calm-motion-gentle) var(--calm-motion-easing),
-    background-color var(--calm-motion-gentle) var(--calm-motion-easing);
+    background-color var(--calm-motion-gentle) var(--calm-motion-easing),
+    transform var(--calm-motion-press) var(--calm-motion-easing);
 
   &:hover,
   &:focus-visible,
@@ -40,6 +41,13 @@
     width: 2.25rem;
     height: 2.25rem;
     margin-left: 0;
+  }
+
+  /* The press repeats the translate that places the button. */
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      transform: translateY(-50%) scale(0.97);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

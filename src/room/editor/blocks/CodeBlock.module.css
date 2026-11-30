@@ -18,10 +18,21 @@
   font-family: var(--calm-font-ui);
   font-size: var(--calm-type-ui-size-small);
   cursor: pointer;
+  transition: transform var(--calm-motion-press) var(--calm-motion-easing);
 
   &:hover,
   &:focus-visible {
     background: var(--calm-color-paper);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active {
+      transform: scale(0.97);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 

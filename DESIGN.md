@@ -396,6 +396,7 @@ Unhurried and small. Motion explains a change; it never decorates.
 - `gentle` (200ms) for small responses: hover, a floating panel or the message appearing, a switch moving.
 - `recede` (700ms) for Room Controls fading out and back, and for focus dimming. Slow enough that the Writer feels it rather than sees it.
 - One easing everywhere: `cubic-bezier(0.22, 1, 0.36, 1)` — quick to start, soft to settle.
+- The message leaves the way it came: it fades and settles 4px over `press`, quicker than it arrived. This is the one thing besides the receding controls that may move while the Writer is typing.
 - Between the Prose and Details: what's on screen fades out over `press`, then the other fades in over `gentle`; Details rises 4px as it arrives. The title and the bar don't move. Coming back, the Prose is where the Writer left it: same scroll position, same caret.
 - The hold while a piece is sorted is the one blur: the column blurs and dims over `gentle` and clears over `gentle`. It explains that the page is about to change and isn't the Writer's to type in for a moment. Nothing else blurs.
 - Opacity and small translations (≤ 4px) only, the hold aside. No bouncing or sliding panels. The one scale is a press: a control shrinks slightly while held (0.97 for small buttons, 0.99 for cards and rows, whose text would otherwise read as moving).
@@ -450,7 +451,7 @@ A CSS file can't read a constant, so the three breakpoints are written out where
 **Don't**
 - Don't use pure white, pure black, or cool greys.
 - Don't add a fixed toolbar, a sidebar, or anything persistent beside the column.
-- Don't animate anything while the Writer is typing except the receding Room Controls.
+- Don't animate anything while the Writer is typing except the receding Room Controls and the message leaving.
 - Don't show streaks, goals, targets or progress pressure. A word count is information; a word goal is not.
 - Don't add an option where a decision would do.
 - Don't turn the Lobby into a document browser.

@@ -22,6 +22,7 @@ import {detailsForPublish, type PublishDetails} from '../lib/publish-details'
 import {formatGoLive, fromLocalInput, type Schedule, suggestedTime, toLocalInput} from '../lib/schedule'
 import {schedulePost, unlockPost} from '../lib/schedule-actions'
 import {slugTakenByAnother} from '../lib/slug-availability'
+import {motion} from '../tokens'
 import {addImageLabel, detailsPatch, readPublishable} from './fields'
 import {type PublishablePost} from '../lib/publish-details'
 import {goToProblem} from './go-to-problem'
@@ -59,6 +60,8 @@ function subscribeOnline(onChange: () => void) {
 const useOnline = () => useSyncExternalStore(subscribeOnline, () => navigator.onLine)
 
 const SAVED_VISIBLE_MS = 2000
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const SAVING_DELAY_MS = 800
 
 const RoomSynced = createContext(true)
@@ -122,35 +125,55 @@ export function RoomMessage({
   const online = useOnline()
   const isSynced = useRoomSynced()
 
-  if (problem) {
+  // The last message stays for a moment after it's over, so it can leave the way it came.
+  const showing = Boolean(problem) || !online || notice !== null
+  const [last, setLast] = useState({problem, online, notice})
+  const [gone, setGone] = useState(!showing)
+  if (showing && (gone || last.problem !== problem || last.online !== online || last.notice !== notice)) {
+    setLast({problem, online, notice})
+    setGone(false)
+  }
+
+  useEffect(() => {
+    if (showing) return undefined
+    const timer = setTimeout(() => setGone(true), prefersReducedMotion() ? 0 : parseFloat(motion.press))
+    return () => clearTimeout(timer)
+  }, [showing])
+
+  if (!showing && gone) return null
+  const shown = showing ? {problem, online, notice} : last
+  const leaving = showing ? undefined : ''
+
+  if (shown.problem) {
     return (
-      <p className={styles.message} role="alert" data-caution="">
-        {problem}
+      <p className={styles.message} role="alert" data-caution="" data-leaving={leaving}>
+        {shown.problem}
         <QuietButton icon={CloseIcon} aria-label="Dismiss" onClick={onDismissProblem} />
       </p>
     )
   }
-  if (!online) {
+  if (!shown.online) {
     return (
-      <p className={styles.message} role="status" data-caution="">
+      <p className={styles.message} role="status" data-caution="" data-leaving={leaving}>
         {isSynced
           ? 'Offline — changes will sync when you’re back'
           : 'Offline — your words are safe here and will sync when you’re back'}
       </p>
     )
   }
-  if (notice) {
+  if (shown.notice) {
+    const {notice: said} = shown
     return (
-      <p className={styles.message} role="status">
-        {notice.done && <CheckmarkCircleIcon aria-hidden />}
-        <strong>{notice.text}</strong>
-        {notice.link && (
-          <a className={styles.noticeLink} href={notice.link.href} target="_blank" rel="noopener noreferrer">
-            {notice.link.label}
+      <p className={styles.message} role="status" data-leaving={leaving}>
+        {said.done && <CheckmarkCircleIcon aria-hidden />}
+        <strong>{said.text}</strong>
+        {said.link && (
+          <a className={styles.noticeLink} href={said.link.href} target="_blank" rel="noopener noreferrer">
+            {said.link.label}
           </a>
         )}
-        {notice.action && <QuietButton onClick={notice.action.onClick}>{notice.action.label}</QuietButton>}
-        {notice.actions?.map((action) => (
+        {said.action && <QuietButton onClick={said.action.onClick}>{said.action.label}</QuietButton>}
+        {said.actions?.map((action) => (
           <QuietButton key={action.label} onClick={action.onClick}>
             {action.label}
           </QuietButton>
