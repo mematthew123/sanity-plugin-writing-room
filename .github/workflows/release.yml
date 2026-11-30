@@ -32,6 +32,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck && pnpm test && pnpm lint && pnpm build
       - uses: changesets/action@v2
+        id: changesets
         with:
           version-script: pnpm exec changeset version
           # Publishing stays off until the repository variable NPM_PUBLISH is "true", which you set
@@ -40,3 +41,23 @@ jobs:
           pr-title: Release sanity-plugin-writing-room
           commit-message: Release sanity-plugin-writing-room
           create-github-releases: true
+
+      # The site's docs are this README. Its Docs workflow takes the new version, fills the docs
+      # from it and deploys (writingroom-studio, .github/workflows/docs.yml). The release is
+      # already on npm by now: if this step fails, run that workflow by hand.
+      #
+      # SITE_DISPATCH_TOKEN is a fine-grained token for writingroom-studio alone, with
+      # Contents: read and write, which is what GitHub asks for to send a repository_dispatch.
+      - name: Tell the site
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+          VERSION: ${{ fromJson(steps.changesets.outputs['published-packages'])[0].version }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::SITE_DISPATCH_TOKEN is not set, so the site was not told about $VERSION."
+            exit 1
+          fi
+          gh api repos/mematthew123/writingroom-studio/dispatches \
+            -f event_type=plugin-release \
+            -f "client_payload[version]=$VERSION"

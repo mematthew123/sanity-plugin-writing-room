@@ -416,9 +416,9 @@ In CI they run on pushes and on pull requests from this repository, when the `SA
 `pnpm shots` photographs the room for [writingroom.studio](https://writingroom.studio), in dark and light: stills as PNG and one short loop as MP4 (which needs `ffmpeg`). It uses the same `.env.local` and dev Studio as the browser tests, seeds the essay in `shots/essay.ts` as a draft Post (ids starting `shots-`), and removes it afterwards. Nothing is published.
 
 ```sh
-pnpm shots                                               # into shots/out, which git ignores
-pnpm shots --out ../writingroom-studio/src/assets/shots  # straight into the site
-pnpm shots --project dark -g details                     # one capture, one scheme
+pnpm shots                                                        # into shots/out, which git ignores
+pnpm shots --out ../writingroom-studio/apps/web/src/assets/shots  # straight into the site
+pnpm shots --project dark -g details                              # one capture, one scheme
 ```
 
 The publish capture shows `demo.writingroom.studio` as the place the Post goes live; a dev Studio that was already running keeps its own `SANITY_STUDIO_PREVIEW_ORIGIN`, so stop it first.
