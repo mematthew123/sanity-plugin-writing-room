@@ -2,46 +2,50 @@
 
 **Goal.** A calm, full-screen place to write in any Sanity Studio, set up with one line: `writingRoom({types: ['post']})`. The room reads everything else from the Studio's own schema.
 
-## Done
-
-- **Extracted** from the Calm Editor template into a Studio plugin (November 2026), then moved into this repository so Calm Editor installs it from npm like any other Studio.
-- **Zero config in any Studio:**
-  - `types`, with each type's title, body, slug, published date and cover image detected from the schema.
-  - The editor follows each body type's own allowed blocks.
-  - Placeholders for blocks the room doesn't know.
-  - "All …" links that work with any Structure.
-  - Prefixed block types the plugin registers itself.
-  - Setup problems that explain themselves.
-- **Details in the room** (November 2026): every field that isn't the title or the body, edited without leaving. The room's own inputs for simple fields; Sanity's form for the rest. See `docs/adr/0001-details-use-the-studio-form.md`.
-- **Scheduling** (November 2026): publish at a time chosen in the room, through Sanity's Scheduled Drafts. It's offered in the panel that asks before publishing; a scheduled document is locked, shows what will go live, and is unlocked to change it or its time. Nothing to configure: the room offers it wherever the Studio has scheduled drafts.
-- **Look and feel:**
-  - Fonts shipped with the plugin.
-  - Tokens scoped to the room.
-  - An `accent` option: the one colour a Studio can change.
-  - An optional matching theme (`sanity-plugin-writing-room/theme`).
-- **Hardening:**
-  - CI on every pull request.
-  - A smoke test against the declared minimum and the latest `sanity`, standalone and embedded in Next.js.
-  - Guards against a second App SDK or `@portabletext` copy.
-- **Release:**
-  - Changesets.
-  - Publishing from CI through npm trusted publishing, with provenance.
-
 ## Next
 
-- [ ] **Scheduling, by hand and in the pictures.** The browser tests schedule, lock, unlock and go live against a real project. Still to do: try Preview on a locked document against a real site, and add the schedule panel and the locked room to `pnpm shots` and `pnpm vrt`.
+### Sorting, out of experimental
+
+Paste a whole piece into an empty document and the room offers to sort it into the title and Details (see [Sorting a pasted piece](./guide/sorting.md)). It shipped in 0.6.0 as an experiment, built and tried by hand in Calm Editor. Before the label comes off:
+
+- [ ] **More captures.** Real clipboard captures from Notion and Word, and more pieces, so the confidence floors are measured and not guessed. `pnpm sorting:eval` runs them; so far it has twelve, from Google Docs and markdown.
+- [ ] **No token.** A way to prove who is calling the route for a Writer signed in by cookie. Today Sorting needs a token.
+- [ ] **The rest of the browser tests:** the hold (and Esc to stop it) and the paste into the title. The offer, the sort, Undo and a route that fails are covered (`e2e/sorting.e2e.ts`).
+- [ ] **In the pictures:** the offer, the hold and the sorted message in `pnpm shots` and `pnpm vrt`.
+
+### Scheduling
+
+- [ ] **By hand and in the pictures.** The browser tests schedule, lock, unlock and go live against a real project. Still to do: try Preview on a locked document against a real site, and add the schedule panel and the locked room to `pnpm shots` and `pnpm vrt`.
 - [ ] **Details when scheduling from Structure.** Studio's "Schedule publish" doesn't settle the slug or stamp the date as the room does. A plugin can't wrap it (Studio's own scheduled drafts plugin runs after every other and puts its action back), so the choice is an action a Studio adds in its own config, or leaving it.
-- [ ] **Sorting, out of experimental.** Paste a whole piece into an empty document and the room offers to sort it into the title and Details (see "Sorting a pasted piece" in the README). Built and tried by hand in Calm Editor; still to do before the label comes off:
-  - Real clipboard captures from Notion and Word, and more pieces, so the confidence floors are measured and not guessed. `pnpm sorting:eval` runs them.
-  - A way to prove who is calling the route for a Writer signed in by cookie. Today Sorting needs a token.
-  - Browser tests for the offer, the hold, Undo and the paste into the title.
-  - The offer, the hold and the sorted message in `pnpm shots` and `pnpm vrt`.
-- [ ] **Try the room by hand in a real Studio** (writing, the Insert Menu on a `blockContent` body, publishing, Preview). Everything since the extraction is covered by tests and builds, not by someone writing in it.
-- [ ] **README screenshot or GIF**, and a **Sanity Exchange** listing.
+
+### The room
+
+- [ ] **Try it by hand in a real Studio:** writing, the Insert Menu on a `blockContent` body, publishing, Preview. Everything since the extraction is covered by tests and builds, not by someone writing in it.
 - [ ] **Sanity's inputs in the room's theme.** In Details, references, images and arrays take the Studio's theme, so they only match the room in a Studio that uses `sanity-plugin-writing-room/theme`. Wrap them in the room's theme without making `@sanity/themer` a required dependency.
-- [ ] **Browser tests in CI.** The Playwright tests (`pnpm e2e`) exist and the CI job is written; it needs a test project and the three `SANITY_E2E_*` secrets to do anything.
+
+### Testing and compatibility
+
+- [ ] **Browser tests in CI.** The tests (`pnpm e2e`) exist and the CI job is written; it needs a test project and the three `SANITY_E2E_*` secrets to do anything.
 - [ ] **Widen the `sanity` range?** 6.12.0 through 6.21.x pass the smoke test with `--loose` (6.12 is the first release on App SDK v3 and `@portabletext/editor` 8); 6.11 and older get a second SDK and editor copy. Try writing, publishing and previewing in a 6.12 Studio before lowering the peer from `^6.22.0`.
 - [ ] **Auto-updates.** Revisit the `autoUpdates: false` requirement whenever Sanity ships an App SDK that shares context with an auto-updated Studio.
+
+### Being found
+
+- [ ] A **Sanity Exchange** listing.
+
+## Done
+
+What each release changed is in the [changelog](./CHANGELOG.md). In short:
+
+- **The plugin** (November 2026): extracted from the Calm Editor template, then moved into this repository, so Calm Editor installs it from npm like any other Studio.
+- **Zero config in any Studio:** `types`, with each type's title, body, slug, published date and cover image found in the schema. The editor follows each body's own allowed blocks, shows a placeholder for a block it doesn't know, and registers its own block types under prefixed names. Setup problems explain themselves.
+- **Details in the room:** every field that isn't the title or the body, edited without leaving. The room's own inputs for simple fields; Sanity's form for the rest.
+- **Scheduling:** publish at a time chosen in the room, through Sanity's Scheduled Drafts, wherever the Studio has them. A scheduled document is locked and shows what will go live.
+- **Sorting, as an experiment** (0.6.0): off until it's set up. It places the Writer's words and picks among answers that exist, and never writes.
+- **Look and feel:** fonts shipped with the plugin, tokens scoped to the room, an `accent` option, and an optional matching theme (`sanity-plugin-writing-room/theme`).
+- **Tests:** CI on every pull request; a smoke test against the declared minimum and the latest `sanity`, standalone and embedded in Next.js, with guards against a second App SDK or `@portabletext` copy; browser tests in a logged-in Studio (`pnpm e2e`); visual regressions (`pnpm vrt`); a pre-push hook that runs what CI runs.
+- **Releases:** Changesets, published from CI through npm trusted publishing, with provenance. A release tells the site, which takes the new version and rebuilds its docs.
+- **The site and the docs:** [writingroom.studio](https://writingroom.studio), with a landing page, the docs and the changelog, all made from what the package publishes. A short README with the room's picture, and the reference pages in [`guide/`](./guide/README.md).
 
 ## Decisions
 

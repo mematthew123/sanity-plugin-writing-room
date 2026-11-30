@@ -53,6 +53,7 @@
   "files": [
     "dist",
     "!dist/fonts-*.js.map",
+    "guide",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"

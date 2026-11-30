@@ -24,7 +24,7 @@ export interface WritingRoomPreviewOptions {
 
 /**
  * Experimental. Sorting: after a whole piece is pasted into an empty document, the room offers to
- * sort it into the title and Details. It needs a route you host; see the README.
+ * sort it into the title and Details. It needs a route you host; see guide/sorting.md.
  */
 export interface WritingRoomSortingOptions {
   /**
