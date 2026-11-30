@@ -153,19 +153,68 @@ if (duplicated) {
   process.exit(1)
 }
 
-// A second copy means the plugin's range has drifted from Sanity's. Only reported with --loose.
+// A second copy of a @portabletext package means the plugin's range has drifted from Sanity's,
+// unless Sanity brings both copies itself: its own range for one and, through a dependency of
+// its own, another (sanity 6.25 holds @portabletext/patches 3 while its editor, from 8.2.17, holds
+// 4). No range of the plugin's can cure that, so it is reported and passes. What fails is a
+// version the plugin brings and Sanity doesn't. With --loose it is only reported.
 // Sanity's command-line tools keep copies of their own, which never reach the Studio's bundle.
 const TOOLING = ['@sanity/cli', '@sanity/runtime-cli']
 const inTheStudio = (copy) => !TOOLING.some((name) => copy.includes(`/node_modules/${name}/node_modules/`))
+
+/** Every package in the lockfile, by where it is installed. */
+const installed = JSON.parse(readFileSync(join(studioDir, 'package-lock.json'), 'utf8')).packages
+/** Where `name` resolves from the package installed at `from`, as Node finds it: nearest first. */
+function resolveFrom(from, name) {
+  for (let at = from; ; at = at.slice(0, at.lastIndexOf('/node_modules/'))) {
+    const path = `${at}/node_modules/${name}`
+    if (installed[path]) return path
+    if (!at.includes('/node_modules/')) break
+  }
+  return installed[`node_modules/${name}`] ? `node_modules/${name}` : null
+}
+/** The versions of each @portabletext package that `root` brings, without going through `stop`. */
+function brings(root, stop = []) {
+  const versions = new Map()
+  const seen = new Set()
+  const queue = [`node_modules/${root}`]
+  while (queue.length) {
+    const path = queue.pop()
+    if (seen.has(path)) continue
+    seen.add(path)
+    const name = path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length)
+    const entry = installed[path]
+    if (name.startsWith('@portabletext/')) versions.set(name, (versions.get(name) ?? new Set()).add(entry.version))
+    for (const dependency of Object.keys({...entry.dependencies, ...entry.peerDependencies, ...entry.optionalDependencies})) {
+      if (stop.includes(dependency) || TOOLING.includes(dependency)) continue
+      const next = resolveFrom(path, dependency)
+      if (next) queue.push(next)
+    }
+  }
+  return versions
+}
+const sanityBrings = brings('sanity')
+// The plugin's peers include Sanity itself: what Sanity brings is not the plugin's doing.
+const pluginBrings = brings('sanity-plugin-writing-room', ['sanity'])
+
 const portableText = readdirSync(join(studioDir, 'node_modules', '@portabletext'))
   .map((name) => [`@portabletext/${name}`, findCopies(`@portabletext/${name}`).filter(inTheStudio)])
   .filter(([, copies]) => new Set(copies.map((copy) => copy.split(' ')[0])).size > 1)
+  .map(([name, copies]) => {
+    const fromSanity = sanityBrings.get(name) ?? new Set()
+    return [name, copies, [...(pluginBrings.get(name) ?? [])].filter((version) => !fromSanity.has(version))]
+  })
 console.log(
   portableText.length
-    ? `\n@portabletext packages at more than one version:\n${portableText.map(([name, copies]) => `  ${name}: ${copies.join(', ')}`).join('\n')}`
+    ? `\n@portabletext packages at more than one version:\n${portableText
+        .map(
+          ([name, copies, ours]) =>
+            `  ${name}: ${copies.join(', ')}\n    ${ours.length ? `the plugin brings ${ours.join(', ')}, which Sanity doesn't` : 'Sanity brings every one of these versions itself'}`,
+        )
+        .join('\n')}`
     : '\nEvery @portabletext package is at a single version.',
 )
-if (portableText.length && !loose) {
+if (portableText.some(([, , ours]) => ours.length) && !loose) {
   console.error('\n✗ Widen the plugin\'s range for these so it can share Sanity\'s copy.')
   process.exit(1)
 }
