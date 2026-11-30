@@ -6,7 +6,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink);
   caret-color: var(--calm-color-accent);
   font-family: var(--calm-font-prose);

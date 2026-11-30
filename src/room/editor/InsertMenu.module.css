@@ -10,7 +10,7 @@
   margin-left: calc(-1.75rem - var(--calm-space-md));
   border: 0;
   border-radius: var(--calm-radius-pill);
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink-faint);
   cursor: pointer;
   transform: translateY(-50%);
@@ -62,7 +62,7 @@
   gap: var(--calm-space-sm);
   padding: var(--calm-space-sm) var(--calm-space-md) var(--calm-space-sm) var(--calm-space-sm);
   border-radius: var(--calm-radius);
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink);
   cursor: pointer;
 

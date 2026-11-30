@@ -22,7 +22,7 @@
   padding: var(--calm-space-xs) var(--calm-space-sm);
   border: 0;
   border-radius: var(--calm-radius-pill);
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink-muted);
   font: inherit;
   cursor: pointer;

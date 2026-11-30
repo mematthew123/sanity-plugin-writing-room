@@ -13,7 +13,7 @@
   padding: var(--calm-space-xs) var(--calm-space-sm);
   border: 0;
   border-radius: var(--calm-radius-pill);
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink-muted);
   font-family: var(--calm-font-ui);
   font-size: var(--calm-type-ui-size-small);
@@ -33,7 +33,7 @@
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink);
   caret-color: var(--calm-color-accent);
   font-family: var(--calm-font-mono);

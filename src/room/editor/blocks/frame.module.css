@@ -21,7 +21,7 @@
   width: 100%;
   padding: var(--calm-space-xs) 0;
   border: 0;
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink-muted);
   font-family: var(--calm-font-ui);
   font-size: var(--calm-type-ui-size);

@@ -97,7 +97,7 @@
   padding: var(--calm-space-sm) 0.75rem;
   border: 0;
   border-radius: var(--calm-radius-pill);
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink-muted);
   font: inherit;
   cursor: pointer;
@@ -137,7 +137,7 @@
 .pillButton {
   border: 0;
   border-radius: var(--calm-radius-pill);
-  background: transparent;
+  background-color: transparent;
   font: inherit;
   cursor: pointer;
 

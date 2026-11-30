@@ -178,7 +178,7 @@
   border: 0;
   border-bottom: 1px solid var(--calm-color-rule);
   border-radius: 0;
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink);
   color-scheme: inherit;
   font: inherit;

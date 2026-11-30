@@ -38,7 +38,7 @@
 .textInput,
 .tagInput {
   border: 0;
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink);
   color-scheme: inherit;
   font-family: var(--calm-font-prose);
@@ -110,7 +110,7 @@
   padding: 2px;
   border: 0;
   border-radius: 50%;
-  background: transparent;
+  background-color: transparent;
   color: var(--calm-color-ink-muted);
   cursor: pointer;
 

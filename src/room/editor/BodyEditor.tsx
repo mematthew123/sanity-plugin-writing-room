@@ -10,6 +10,7 @@ import {type DocumentHandle} from '@sanity/sdk-react'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {useClient} from 'sanity'
 import {API_VERSION} from '../../lib/api-version'
+import {cspNonce} from '../../lib/csp-nonce'
 import {useRoomSettings} from '../room-settings'
 import {
   chooseImageBehavior,
@@ -80,6 +81,7 @@ export function BodyEditor({
   useTypewriterScrolling(settings.typewriter && focused)
   const focusKey = useEditorSelector(editor, (snapshot) => getFocusBlock(snapshot)?.node._key)
   const dimming = settings.focusDimming && focused && focusKey
+  const nonce = useMemo(cspNonce, [])
 
   const schema = useEditorSelector(editor, (snapshot) => snapshot.context.schema)
   const nodes = useMemo(() => bodyNodes(schema), [schema])
@@ -145,7 +147,7 @@ export function BodyEditor({
       />
       <PasteLinkPlugin />
       {dimming && (
-        <style>{`[data-pt-editor] [data-calm-block]:not([data-calm-block="${CSS.escape(focusKey)}"]) { opacity: 0.35; }`}</style>
+        <style nonce={nonce}>{`[data-pt-editor] [data-calm-block]:not([data-calm-block="${CSS.escape(focusKey)}"]) { opacity: 0.35; }`}</style>
       )}
       <SDKPortableTextEditable
         className={styles.prose}
