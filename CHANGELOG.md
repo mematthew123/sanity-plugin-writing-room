@@ -1,5 +1,19 @@
 # sanity-plugin-writing-room
 
+## 0.7.0
+
+### Minor Changes
+
+- [#21](https://github.com/mematthew123/sanity-plugin-writing-room/pull/21) [`6300e0c`](https://github.com/mematthew123/sanity-plugin-writing-room/commit/6300e0cd901f1859cf00c4bda527953f27c938c2) Thanks [@mematthew123](https://github.com/mematthew123)! - The room's styles are now plain CSS that the plugin carries inside its own JavaScript, and `styled-components` is no longer a peer dependency. Nothing changes in how the room looks or how it's installed: there is still no stylesheet to import. Sanity is moving the Studio off styled-components, and the room no longer depends on it being there. The styles reach the page when the room is opened, not when the plugin is imported, and carry the page's Content Security Policy nonce where it states one (`<meta property="csp-nonce">` or `__webpack_nonce__`).
+
+### Patch Changes
+
+- [#45](https://github.com/mematthew123/sanity-plugin-writing-room/pull/45) [`da80eef`](https://github.com/mematthew123/sanity-plugin-writing-room/commit/da80eefcc2ccb311a64914dbb9ec661a4e764834) Thanks [@mematthew123](https://github.com/mematthew123)! - Esc works in the room while the Studio is showing a popover of its own, such as an announcement. The room used to leave Esc alone whenever any popover was open, so one the Writer wasn't in held the key for as long as it was shown. Now a popover takes Esc only when the Writer is in it: focus is inside it, the focused control has it open, or the key closed it. A dialog still always takes it.
+
+- [#46](https://github.com/mematthew123/sanity-plugin-writing-room/pull/46) [`97ad930`](https://github.com/mematthew123/sanity-plugin-writing-room/commit/97ad9302a4b47fd5acc4dcfbaa837436c30ac363) Thanks [@mematthew123](https://github.com/mematthew123)! - More of the room's buttons answer a press. Publish, the buttons in the Selection Bubble and the Link Popover, the text-size choices, the + that opens the Insert Menu, and the language and preview toggles on code and embed blocks now shrink slightly while held, as the room's other buttons already did. The room's message also leaves the way it came, fading over 150ms, where it used to vanish at once. Under `prefers-reduced-motion` nothing moves.
+
+- [#42](https://github.com/mematthew123/sanity-plugin-writing-room/pull/42) [`01415ec`](https://github.com/mematthew123/sanity-plugin-writing-room/commit/01415ec2a539dcf704b465a0b79a567b37ef48f5) Thanks [@mematthew123](https://github.com/mematthew123)! - The README is shorter: the pages on document types, schema, scheduling, Sorting, Preview, troubleshooting and compatibility now come with the package in `guide/`, and are at [writingroom.studio/docs](https://writingroom.studio/docs/) as before. Nothing about the plugin itself changes.
+
 ## 0.6.0
 
 ### Minor Changes
