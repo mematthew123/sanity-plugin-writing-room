@@ -1,6 +1,6 @@
 // `pnpm shots [--out <folder>] [playwright options]`: captures of the room, written to <folder>
 // (default: ./shots/out, which git ignores). The site keeps them in its own repository:
-//   pnpm shots --out ../writingroom-studio/src/assets/shots
+//   pnpm shots --out ../writingroom-studio/apps/web/src/assets/shots
 import {spawnSync} from 'node:child_process'
 import {resolve} from 'node:path'
 
