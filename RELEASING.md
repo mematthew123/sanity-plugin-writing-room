@@ -7,6 +7,7 @@ Versions are managed with [Changesets](https://changesets.dev) and stay 0.x unti
 1. In a pull request that changes the plugin, run `pnpm changeset`. Choose **patch** (fixes) or **minor** (features, and anything breaking while we're on 0.x), and write one line for the changelog. Commit the file it creates in `.changeset/`.
 2. When that lands on `main`, the **Release** workflow opens (or updates) a pull request called **Release sanity-plugin-writing-room**, which bumps the version and writes `CHANGELOG.md`.
 3. Merging that pull request publishes the new version to npm, with provenance, and creates its git tag and GitHub release.
+4. The workflow then tells the site (`writingroom-studio`, a `repository_dispatch` called `plugin-release`), which takes the new version and rebuilds its docs from this README. It needs the secret `SITE_DISPATCH_TOKEN`: a fine-grained token for `writingroom-studio` alone, with **Contents: read and write**. If the step fails the release is still published; run the site's **Docs** workflow by hand.
 
 The release pull request is opened by the workflow, so GitHub doesn't run CI on it. Its changes are only the version and the changelog, and the Release workflow checks the plugin again before it publishes.
 
