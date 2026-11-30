@@ -74,8 +74,22 @@
     padding: var(--calm-space-xs) var(--calm-space-sm);
   }
 
+  /* Going, it can't be clicked. */
+  &[data-leaving] {
+    pointer-events: none;
+  }
+
+  /* It leaves the way it came, quicker than it arrived. */
   @media (prefers-reduced-motion: no-preference) {
     animation: messageIn var(--calm-motion-gentle) var(--calm-motion-easing);
+    transition:
+      opacity var(--calm-motion-press) var(--calm-motion-easing),
+      transform var(--calm-motion-press) var(--calm-motion-easing);
+
+    &[data-leaving] {
+      opacity: 0;
+      transform: translateY(4px);
+    }
   }
 }
 
@@ -89,7 +103,9 @@
   font: inherit;
   font-weight: var(--calm-weight-ui-strong);
   cursor: pointer;
-  transition: opacity var(--calm-motion-gentle) var(--calm-motion-easing);
+  transition:
+    opacity var(--calm-motion-gentle) var(--calm-motion-easing),
+    transform var(--calm-motion-press) var(--calm-motion-easing);
 
   &:hover {
     opacity: 0.9;
@@ -108,6 +124,12 @@
   &:focus-visible {
     outline: 2px solid var(--calm-color-accent);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not(:disabled) {
+      transform: scale(0.97);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
