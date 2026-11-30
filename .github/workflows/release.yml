@@ -42,7 +42,7 @@ jobs:
           commit-message: Release sanity-plugin-writing-room
           create-github-releases: true
 
-      # The site's docs are this README. Its Docs workflow takes the new version, fills the docs
+      # The site's docs are this README and guide/. Its Docs workflow takes the new version, fills the docs
       # from it and deploys (writingroom-studio, .github/workflows/docs.yml). The release is
       # already on npm by now: if this step fails, run that workflow by hand.
       #
