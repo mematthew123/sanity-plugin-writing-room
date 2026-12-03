@@ -1,17 +1,19 @@
 import {
   defineAnnotation,
   defineBlockObject,
+  defineContainer,
   defineDecorator,
   defineTextBlock,
   type EditorSchema,
   type TextBlockRenderProps,
 } from '@portabletext/editor'
-import {CodeBlock} from './blocks/CodeBlock'
+import {CodeBlock, CodeLine} from './blocks/CodeBlock'
 import {EmbedBlock} from './blocks/EmbedBlock'
 import {ImageBlock} from './blocks/ImageBlock'
 import {SectionBreak} from './blocks/SectionBreak'
 import {UnknownBlock} from './blocks/UnknownBlock'
 import {ROOM_BLOCK_NAMES, ROOM_BLOCKS} from './allows'
+import {CODE_LINES_FIELD} from './code-block'
 
 function TextBlock({attributes: pteAttributes, children, node}: TextBlockRenderProps) {
   const attributes = {...pteAttributes, 'data-calm-block': node._key}
@@ -49,7 +51,15 @@ const knownNodes = [
   }),
   defineBlockObject({type: 'image', render: (props) => <ImageBlock {...props} />}),
   ...ROOM_BLOCKS.embed.map((type) => defineBlockObject({type, render: (props) => <EmbedBlock {...props} />})),
-  ...ROOM_BLOCKS.codeBlock.map((type) => defineBlockObject({type, render: (props) => <CodeBlock {...props} />})),
+  // A container: its lines are text blocks of their own, written in place.
+  ...ROOM_BLOCKS.codeBlock.map((type) =>
+    defineContainer({
+      type,
+      arrayField: CODE_LINES_FIELD,
+      render: (props) => <CodeBlock {...props} />,
+      of: [defineTextBlock({type: 'block', render: (props) => <CodeLine {...props} />})],
+    }),
+  ),
   ...ROOM_BLOCKS.sectionBreak.map((type) =>
     defineBlockObject({type, render: (props) => <SectionBreak {...props} />}),
   ),
@@ -64,5 +74,10 @@ export function bodyNodes(schema: EditorSchema) {
       const title = block.title ?? block.name
       return defineBlockObject({type: block.name, render: (props) => <UnknownBlock {...props} title={title} />})
     })
-  return [...knownNodes, ...unknown]
+  // Each room block is known by two names, and a body rarely has both.
+  const has = new Set(schema.blockObjects.map((block) => block.name))
+  const known = knownNodes.filter(
+    (node) => (node.kind !== 'container' && node.kind !== 'blockObject') || has.has(node.type),
+  )
+  return [...known, ...unknown]
 }

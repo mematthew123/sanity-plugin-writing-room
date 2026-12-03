@@ -7,9 +7,6 @@
 }
 
 .language {
-  position: absolute;
-  top: var(--calm-space-sm);
-  right: var(--calm-space-sm);
   padding: var(--calm-space-xs) var(--calm-space-sm);
   border: 0;
   border-radius: var(--calm-radius-pill);
@@ -36,23 +33,32 @@
   }
 }
 
+/* A row of its own above the code, so no line of code ever runs under the picker. */
+.controls {
+  display: flex;
+  justify-content: flex-end;
+  /* Pulled out to where the picker has always sat: a small space in from the card's corner. */
+  margin: calc(var(--calm-space-sm) - var(--calm-space-md)) calc(var(--calm-space-sm) - var(--calm-space-md))
+    var(--calm-space-xs) 0;
+}
+
 .code {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
   min-height: 1.6em;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  background-color: transparent;
+  overflow-x: auto;
   color: var(--calm-color-ink);
-  caret-color: var(--calm-color-accent);
   font-family: var(--calm-font-mono);
   font-size: var(--calm-type-code);
   line-height: 1.6;
   tab-size: 2;
   white-space: pre;
-  overflow-x: auto;
-  resize: none;
-  outline: none;
+  text-wrap: nowrap;
+}
+
+/* The old code stands in for the lines until the room has rewritten it. */
+[data-legacy] > [data-code-lines] {
+  display: none;
+}
+
+.line {
+  margin: 0;
 }

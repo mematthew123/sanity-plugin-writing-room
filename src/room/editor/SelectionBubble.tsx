@@ -22,6 +22,7 @@ import {
 import {useBodyAllows} from './allows'
 import {Floating, FloatingInput, FloatingRow, FloatingSurface, useViewportChanges} from './floating'
 import {PillButton} from '../primitives'
+import {inCodeBlock} from './code-block'
 import {normalizeHref} from './link'
 import styles from './SelectionBubble.module.css'
 
@@ -30,6 +31,8 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
   const editor = useEditor()
   const expanded = useEditorSelector(editor, isSelectionExpanded)
   const onBlockObject = useEditorSelector(editor, (snapshot) => !!getFocusBlockObject(snapshot))
+  // Code takes no formatting, so there is nothing to offer over it.
+  const inCode = useEditorSelector(editor, inCodeBlock)
   const selection = useEditorSelector(editor, (snapshot) => snapshot.context.selection)
   const bold = useEditorSelector(editor, isActiveDecorator('strong'))
   const italic = useEditorSelector(editor, isActiveDecorator('em'))
@@ -60,6 +63,7 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
     (hasMarks || hasStyles) &&
     expanded &&
     !onBlockObject &&
+    !inCode &&
     (editorFocused || toolbarFocused || linkDraft !== null)
 
   const measure = useCallback(() => {

@@ -26,6 +26,7 @@ import {type ChosenImage, chosenImage, useBodyImages} from './image-sources'
 import {ImageSourceDialog} from './ImageSourceDialog'
 import {InsertMenu} from './InsertMenu'
 import {LinkPopover} from './LinkPopover'
+import {codeBlockBehaviors, useLegacyCodeBlocks} from './code-block'
 import {bodyNodes} from './nodes'
 import {RoomDocumentContext} from './room-document'
 import {SelectionBubble} from './SelectionBubble'
@@ -79,7 +80,12 @@ export function BodyEditor({
 
   const [settings] = useRoomSettings()
   useTypewriterScrolling(settings.typewriter && focused)
-  const focusKey = useEditorSelector(editor, (snapshot) => getFocusBlock(snapshot)?.node._key)
+  // The outermost block: on a line of code, that is the Code Block the line is in.
+  const focusKey = useEditorSelector(editor, (snapshot) => {
+    const outermost = snapshot.context.selection?.focus.path[0]
+    return typeof outermost === 'object' && '_key' in outermost ? outermost._key : getFocusBlock(snapshot)?.node._key
+  })
+  useLegacyCodeBlocks(readOnly)
   const dimming = settings.focusDimming && focused && focusKey
   const nonce = useMemo(cspNonce, [])
 
@@ -94,6 +100,7 @@ export function BodyEditor({
   )
   const behaviors = useMemo(
     () => [
+      ...codeBlockBehaviors,
       exitStyleOnEmptyEnter,
       pasteLinkAsEmbed,
       // A Studio that has turned uploads off means it for a paste and a drop too.

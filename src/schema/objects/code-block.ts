@@ -1,5 +1,7 @@
 import {CodeBlockIcon} from '@sanity/icons/CodeBlock'
-import {defineField, defineType} from 'sanity'
+import {defineArrayMember, defineField, defineType} from 'sanity'
+import {linesToCode} from '../../code-lines'
+import {CodeLinesInput} from './CodeLinesInput'
 
 export const CODE_LANGUAGES = [
   {title: 'Plain text', value: 'text'},
@@ -18,10 +20,21 @@ export const codeBlock = defineType({
   icon: CodeBlockIcon,
   fields: [
     defineField({
-      name: 'code',
-      type: 'text',
-      rows: 8,
-      validation: (rule) => rule.required().warning('This Code Block is empty.'),
+      name: 'lines',
+      title: 'Code',
+      type: 'array',
+      // One plain text block per line: the room writes code in place, and nothing but text fits.
+      of: [
+        defineArrayMember({
+          type: 'block',
+          styles: [{title: 'Code', value: 'normal'}],
+          lists: [],
+          marks: {decorators: [], annotations: []},
+        }),
+      ],
+      components: {input: CodeLinesInput},
+      validation: (rule) =>
+        rule.custom((lines) => (linesToCode(lines).trim() ? true : 'This Code Block is empty.')).warning(),
     }),
     defineField({
       name: 'language',
@@ -31,10 +44,10 @@ export const codeBlock = defineType({
     }),
   ],
   preview: {
-    select: {code: 'code', language: 'language'},
-    prepare({code, language}) {
+    select: {lines: 'lines', language: 'language'},
+    prepare({lines, language}) {
       return {
-        title: code?.split('\n').find((line: string) => line.trim()) || 'Empty Code Block',
+        title: linesToCode(lines).split('\n').find((line: string) => line.trim()) || 'Empty Code Block',
         subtitle: CODE_LANGUAGES.find((l) => l.value === language)?.title ?? 'Code',
       }
     },

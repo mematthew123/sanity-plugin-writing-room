@@ -207,20 +207,35 @@ function brings(root, stop = []) {
 const sanityBrings = brings('sanity')
 // The plugin's peers include Sanity itself: what Sanity brings is not the plugin's doing.
 const pluginBrings = brings('sanity-plugin-writing-room', ['sanity'])
+// Dependencies of the plugin whose newest release still holds an older @portabletext package than
+// Sanity's (plugin-sdk-value 8.1.21 holds @portabletext/patches 3; sanity 6.27 holds only 4). No
+// range of the plugin's can cure that either, so a version that arrives only through one of these
+// is reported and passes. Take a name out once its package has caught up: the check then fails
+// again if it falls behind.
+const BEHIND_UPSTREAM = ['@portabletext/plugin-sdk-value']
+const pluginBringsItself = brings('sanity-plugin-writing-room', ['sanity', ...BEHIND_UPSTREAM])
 
 const portableText = readdirSync(join(studioDir, 'node_modules', '@portabletext'))
   .map((name) => [`@portabletext/${name}`, findCopies(`@portabletext/${name}`).filter(inTheStudio)])
   .filter(([, copies]) => new Set(copies.map((copy) => copy.split(' ')[0])).size > 1)
   .map(([name, copies]) => {
     const fromSanity = sanityBrings.get(name) ?? new Set()
-    return [name, copies, [...(pluginBrings.get(name) ?? [])].filter((version) => !fromSanity.has(version))]
+    const ours = [...(pluginBrings.get(name) ?? [])].filter((version) => !fromSanity.has(version))
+    const itself = pluginBringsItself.get(name) ?? new Set()
+    return [name, copies, ours.filter((version) => itself.has(version)), ours.filter((version) => !itself.has(version))]
   })
 console.log(
   portableText.length
     ? `\n@portabletext packages at more than one version:\n${portableText
         .map(
-          ([name, copies, ours]) =>
-            `  ${name}: ${copies.join(', ')}\n    ${ours.length ? `the plugin brings ${ours.join(', ')}, which Sanity doesn't` : 'Sanity brings every one of these versions itself'}`,
+          ([name, copies, ours, upstream]) =>
+            `  ${name}: ${copies.join(', ')}\n    ${
+              ours.length
+                ? `the plugin brings ${ours.join(', ')}, which Sanity doesn't`
+                : upstream.length
+                  ? `${upstream.join(', ')} comes only through ${BEHIND_UPSTREAM.join(', ')}, whose newest release still holds it`
+                  : 'Sanity brings every one of these versions itself'
+            }`,
         )
         .join('\n')}`
     : '\nEvery @portabletext package is at a single version.',

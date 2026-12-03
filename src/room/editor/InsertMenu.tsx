@@ -17,6 +17,7 @@ import {
 } from 'react'
 import {type AssetSource, useTranslation} from 'sanity'
 import {type BodyAllows, useBodyAllows} from './allows'
+import {inCodeBlock} from './code-block'
 import {commandEvents, type InsertCommand, type InsertCommandId, matchCommands} from './commands'
 import {Floating, FloatingSurface, useViewportChanges} from './floating'
 import {type BodyImages} from './image-sources'
@@ -29,7 +30,7 @@ const slashPicker = (allows: BodyAllows, images: BodyImages) =>
     keyword: /\w*/,
     guard: ({snapshot}) => {
       const focus = getFocusTextBlock(snapshot)
-      return !!focus && !focus.node.listItem && getTextBlockText(focus.node) === '/'
+      return !!focus && !inCodeBlock(snapshot) && !focus.node.listItem && getTextBlockText(focus.node) === '/'
     },
     getMatches: ({keyword}) => matchCommands(keyword, allows, images).map((command) => ({...command, key: command.id})),
     onSelect: [
@@ -47,6 +48,7 @@ function useOnEmptyLine() {
     const focus = getFocusTextBlock(snapshot)
     return (
       !!focus &&
+      !inCodeBlock(snapshot) &&
       !focus.node.listItem &&
       (!focus.node.style || focus.node.style === 'normal') &&
       isEmptyTextBlock(snapshot.context, focus.node)

@@ -57,6 +57,70 @@ defineType({
 
 Your site then renders them as `writingRoomEmbed`, `writingRoomCodeBlock` and `writingRoomSectionBreak`. (The starter `writingRoomSchemaTypes` uses the original names, `embed`, `codeBlock` and `sectionBreak`; the room handles both.)
 
+### Code Blocks
+
+A Code Block stores its code as `lines`: one plain text block for each line, with no formatting. That is what lets the Writer write code in place, with the same caret, selection and undo as the rest of the piece.
+
+```json
+{
+  "_type": "writingRoomCodeBlock",
+  "language": "typescript",
+  "lines": [
+    {"_type": "block", "style": "normal", "markDefs": [], "children": [{"_type": "span", "text": "const a = 1", "marks": []}]},
+    {"_type": "block", "style": "normal", "markDefs": [], "children": [{"_type": "span", "text": "  return a", "marks": []}]}
+  ]
+}
+```
+
+On your site, join the lines to get the code back:
+
+```tsx
+import {toPlainText} from '@portabletext/react'
+
+const components = {
+  types: {
+    writingRoomCodeBlock: ({value}) => (
+      <pre data-language={value.language}>
+        <code>{(value.lines ?? []).map((line) => toPlainText([line])).join('\n')}</code>
+      </pre>
+    ),
+  },
+}
+```
+
+In GROQ, `array::join(lines[].children[0].text, "\n")` gives the same string.
+
+In the room: Enter starts a new line with the indentation of the line before it, Tab indents by two spaces, Shift+Tab takes one step of indentation off the line, and pasted text keeps its lines and indentation. To leave, press Enter a third time after two blank lines at the end (a line holding only its indentation counts as blank), or Cmd/Ctrl+Enter from anywhere. In the document form, the code is a plain text area.
+
+**Before 0.8.0** a Code Block held its code in one `code` string. The room rewrites such a block as `lines` the first time it opens the document for writing, so there is nothing you have to run. Until a document has been opened, your site will still find `code` on it, so read both for a while (`value.code ?? …`), or convert everything at once with a migration:
+
+```ts
+// migrations/code-block-lines/index.ts — run with: npx sanity migration run code-block-lines
+import {at, defineMigration, set, unset} from 'sanity/migrate'
+
+const CODE_BLOCKS = ['codeBlock', 'writingRoomCodeBlock']
+const key = () => crypto.randomUUID().replaceAll('-', '').slice(0, 12)
+
+export default defineMigration({
+  title: 'Code Blocks hold their code as lines',
+  migrate: {
+    object(node) {
+      if (!CODE_BLOCKS.includes(node._type as string) || typeof node.code !== 'string') return undefined
+      const lines = node.code.split(/\r\n|\r|\n/).map((text) => ({
+        _type: 'block',
+        _key: key(),
+        style: 'normal',
+        markDefs: [],
+        children: [{_type: 'span', _key: key(), text, marks: []}],
+      }))
+      return [at('lines', set(lines)), at('code', unset())]
+    },
+  },
+})
+```
+
+It runs as a dry run until you add `--no-dry-run`.
+
 Blocks of your own that the room doesn't know (a `callout`, a product card…) keep their place in the text as a quiet placeholder: the Writer can move or delete them, and **Edit in Structure** opens that block in the standard form.
 
 ## Labels and URLs
