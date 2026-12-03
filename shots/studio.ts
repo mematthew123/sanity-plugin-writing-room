@@ -88,6 +88,13 @@ export async function tidy(page: Page) {
   // Sanity's own announcements.
   const announcement = page.getByRole('button', {name: 'Got it'})
   if (await announcement.isVisible()) await announcement.click()
+  // And the card that offers its latest one, in the corner of the page.
+  await page.evaluate(() => {
+    for (const card of document.querySelectorAll<HTMLElement>('[data-ui="whats-new-root"]')) {
+      // With the popover it is shown in, which keeps a border of its own when emptied.
+      ;(card.closest<HTMLElement>('[data-ui="Popover"]') ?? card).style.display = 'none'
+    }
+  })
   // Away from anything that answers to a pointer.
   await page.mouse.move(4, 600)
 }
