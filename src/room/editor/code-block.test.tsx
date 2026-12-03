@@ -179,6 +179,42 @@ describe('a Code Block in the room', () => {
     expect(r.shape()).toEqual(['  a'])
   })
 
+  it('takes a step of indentation off on Shift+Tab, and leaves the caret where it was in the text', async () => {
+    const r = await room([code('c', 'a\n    b\n c\n\td')])
+    await r.caret('c', 'end', 1)
+    await r.key('Tab', {shiftKey: true})
+    await r.send({type: 'insert.text', text: '!'})
+    expect(r.shape()).toEqual(['a\n  b!\n c\n\td'])
+    await r.caret('c', 'end', 2)
+    await r.key('Tab', {shiftKey: true})
+    await r.caret('c', 'end', 3)
+    await r.key('Tab', {shiftKey: true})
+    await r.caret('c', 'end', 0)
+    await r.key('Tab', {shiftKey: true})
+    expect(r.shape()).toEqual(['a\n  b!\nc\nd'])
+  })
+
+  it('starts a new line as far in as the one before it', async () => {
+    const r = await room([code('c', '  if (a) {')])
+    await r.caret('c', 'end')
+    await r.send({type: 'insert.break'}, {type: 'insert.text', text: 'b()'})
+    expect(r.shape()).toEqual(['  if (a) {\n  b()'])
+  })
+
+  it('carries down only the indentation before the caret', async () => {
+    const r = await room([code('c', '    a')])
+    await r.caret('c', 'start')
+    await r.send({type: 'insert.break'})
+    expect(r.shape()).toEqual(['\n    a'])
+  })
+
+  it('still leaves on the third Enter from indented code', async () => {
+    const r = await room([code('c', '  a')])
+    await r.caret('c', 'end')
+    await r.send({type: 'insert.break'}, {type: 'insert.break'}, {type: 'insert.break'})
+    expect(r.shape()).toEqual(['  a', 'paragraph'])
+  })
+
   it('takes pasted lines as they are, joining the first to the line the caret is on', async () => {
     const r = await room([code('c', 'a')])
     await r.caret('c', 'end')

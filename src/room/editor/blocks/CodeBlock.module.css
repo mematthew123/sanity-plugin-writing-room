@@ -7,9 +7,6 @@
 }
 
 .language {
-  position: absolute;
-  top: var(--calm-space-sm);
-  right: var(--calm-space-sm);
   padding: var(--calm-space-xs) var(--calm-space-sm);
   border: 0;
   border-radius: var(--calm-radius-pill);
@@ -36,8 +33,13 @@
   }
 }
 
+/* A row of its own above the code, so no line of code ever runs under the picker. */
 .controls {
-  margin-top: 0;
+  display: flex;
+  justify-content: flex-end;
+  /* Pulled out to where the picker has always sat: a small space in from the card's corner. */
+  margin: calc(var(--calm-space-sm) - var(--calm-space-md)) calc(var(--calm-space-sm) - var(--calm-space-md))
+    var(--calm-space-xs) 0;
 }
 
 .code {
@@ -59,8 +61,4 @@
 
 .line {
   margin: 0;
-  /* Room for the language picker, which sits over the first line. */
-  &:first-child {
-    padding-inline-end: 9em;
-  }
 }

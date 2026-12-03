@@ -1,5 +1,5 @@
 import {type EditorSnapshot, type Path, useEditor, useEditorSelector} from '@portabletext/editor'
-import {defineBehavior, raise} from '@portabletext/editor/behaviors'
+import {defineBehavior, forward, raise} from '@portabletext/editor/behaviors'
 import {getFocusTextBlock, isSelectionCollapsed} from '@portabletext/editor/selectors'
 import {getNode, getSibling} from '@portabletext/editor/traversal'
 import {getTextBlockText} from '@portabletext/editor/utils'
@@ -26,8 +26,10 @@ export function focusCodeLine(snapshot: EditorSnapshot) {
   const lines = block.lines as Array<Keyed & {children?: unknown}>
   const index = lines.findIndex((line) => line._key === focus.node._key)
   if (index === -1) return undefined
-  const isEmpty = (line: (typeof lines)[number] | undefined) =>
-    !!line && getTextBlockText(line as Parameters<typeof getTextBlockText>[0]) === ''
+  const text = (line: (typeof lines)[number]) => getTextBlockText(line as Parameters<typeof getTextBlockText>[0])
+  const isEmpty = (line: (typeof lines)[number] | undefined) => !!line && text(line) === ''
+  /** Nothing but the indentation a new line starts with. */
+  const isBlank = (line: (typeof lines)[number] | undefined) => !!line && text(line).trim() === ''
   return {
     blockPath,
     linesPath: [...blockPath, CODE_LINES_FIELD] as Path,
@@ -36,6 +38,7 @@ export function focusCodeLine(snapshot: EditorSnapshot) {
     isFirst: index === 0,
     isLast: index === lines.length - 1,
     isEmpty,
+    isBlank,
   }
 }
 
@@ -90,7 +93,8 @@ const bare = (event: KeyEvent) => !event.altKey && !event.ctrlKey && !event.meta
 
 /**
  * A blank line belongs in code, so one Enter on an empty line stays. A third Enter after two blank
- * lines at the end is the Writer leaving: the blank lines go, and writing carries on below.
+ * lines at the end is the Writer leaving: the blank lines go, and writing carries on below. A line
+ * holding only the indentation it started with is blank too.
  */
 const leaveOnThirdEnter = defineBehavior({
   on: 'insert.break',
@@ -100,7 +104,7 @@ const leaveOnThirdEnter = defineBehavior({
     if (!code || !code.isLast || code.lines.length < 3) return false
     const last = code.lines.at(-1)!
     const before = code.lines.at(-2)!
-    if (!code.isEmpty(last) || !code.isEmpty(before)) return false
+    if (!code.isBlank(last) || !code.isBlank(before)) return false
     return {blockPath: code.blockPath, drop: [last, before].map((line) => [...code.linesPath, {_key: line._key}])}
   },
   actions: [
@@ -151,6 +155,52 @@ const tabIndents = defineBehavior({
   actions: [() => [raise({type: 'insert.text', text: TAB})]],
 })
 
+/** The spaces and tabs a line of code starts with, and where that line's text is. */
+function focusLineIndent(snapshot: EditorSnapshot) {
+  const focus = getFocusTextBlock(snapshot)
+  if (!focus || !inCodeBlock(snapshot)) return undefined
+  const first = focus.node.children[0]
+  if (!first) return undefined
+  const indent = /^[ \t]*/.exec(getTextBlockText(focus.node))![0]
+  return {indent, spanPath: [...focus.path, 'children', {_key: first._key}] as Path, spanKey: first._key}
+}
+
+/** A new line of code starts as far in as the line it came from. */
+const enterKeepsIndent = defineBehavior({
+  on: 'insert.break',
+  guard: ({snapshot}) => {
+    if (!isSelectionCollapsed(snapshot)) return false
+    const line = focusLineIndent(snapshot)
+    const caret = snapshot.context.selection?.focus
+    if (!line || !caret) return false
+    // Only what is before the caret: whatever is after it goes down to the new line by itself.
+    const onFirstSpan = (caret.path.at(-1) as Keyed | undefined)?._key === line.spanKey
+    const indent = onFirstSpan ? line.indent.slice(0, caret.offset) : line.indent
+    return indent ? {indent} : false
+  },
+  actions: [({event}, {indent}) => [forward(event), raise({type: 'insert.text', text: indent})]],
+})
+
+/** Shift+Tab takes one step of indentation off the line, and never moves focus out of the code. */
+const shiftTabOutdents = defineBehavior({
+  on: 'keyboard.keydown',
+  guard: ({snapshot, event}) => {
+    const {key, shiftKey, altKey, ctrlKey, metaKey} = event.originEvent
+    if (key !== 'Tab' || !shiftKey || altKey || ctrlKey || metaKey) return false
+    if (!isSelectionCollapsed(snapshot)) return false
+    const line = focusLineIndent(snapshot)
+    if (!line) return false
+    const step = line.indent.startsWith('\t') ? 1 : /^ */.exec(line.indent)![0].length
+    return {spanPath: line.spanPath, length: Math.min(step, TAB.length)}
+  },
+  actions: [
+    (_, {spanPath, length}) =>
+      length === 0
+        ? []
+        : [raise({type: 'delete', at: {anchor: {path: spanPath, offset: 0}, focus: {path: spanPath, offset: length}}})],
+  ],
+})
+
 /** Backspace in a Code Block with nothing in it takes the block away, so a stray ``` is one key to undo. */
 const backspaceRemovesEmpty = defineBehavior({
   on: 'delete.backward',
@@ -190,9 +240,11 @@ const pasteAsCode = defineBehavior({
 
 export const codeBlockBehaviors = [
   leaveOnThirdEnter,
+  enterKeepsIndent,
   leaveOnModEnter,
   arrowOutOfTheEdge,
   tabIndents,
+  shiftTabOutdents,
   backspaceRemovesEmpty,
   pasteAsCode,
 ]
