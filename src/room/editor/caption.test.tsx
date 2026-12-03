@@ -2,14 +2,20 @@
 import {type Editor, EditorProvider, PortableTextEditable, useEditor} from '@portabletext/editor'
 import {BehaviorPlugin, NodePlugin} from '@portabletext/editor/plugins'
 import {sanitySchemaToPortableTextSchema} from '@portabletext/sanity-bridge'
-import {act} from 'react'
+import {act, type ReactNode} from 'react'
 import {createRoot, type Root} from 'react-dom/client'
 import {type ArraySchemaType, createSchema} from 'sanity'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {captionToText, textToCaption} from '../../caption'
 import {schemaTypes} from '../../schema'
 import {pasteLinkAsEmbed} from './behaviors'
-import {captionBehaviors, captionInPlace, captionTypes, legacyCaptions} from './caption'
+import {
+  captionBehaviors,
+  captionInPlace,
+  captionTypes,
+  legacyCaptions,
+  useLegacyCaptions,
+} from './caption'
 import {codeBlockBehaviors} from './code-block'
 import {bodyNodes} from './nodes'
 
@@ -18,6 +24,10 @@ vi.mock('sanity', async (original) => ({
   useProjectId: () => 'p',
   useDataset: () => 'd',
 }))
+
+/** What the document holds, which can be behind what the editor has written. */
+const sdk = vi.hoisted(() => ({body: undefined as unknown}))
+vi.mock('@sanity/sdk-react', () => ({useDocument: () => ({data: sdk.body})}))
 
 ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true
 // jsdom has no `isContentEditable`, and the editor ignores a key pressed outside editable text.
@@ -71,7 +81,13 @@ afterEach(() => {
   host?.remove()
 })
 
-async function room(initialValue: Block[]) {
+/** Rewrites the captions the document still holds as a string. */
+function Migrate() {
+  useLegacyCaptions({documentId: 'd', documentType: 'post'}, 'body', schema, false)
+  return null
+}
+
+async function room(initialValue: Block[], inside?: ReactNode) {
   let editor!: Editor
   function Inside() {
     editor = useEditor()
@@ -84,6 +100,7 @@ async function room(initialValue: Block[]) {
     root!.render(
       <EditorProvider initialConfig={{schemaDefinition: schema, initialValue}}>
         <Inside />
+        {inside}
         <NodePlugin nodes={nodes} />
         <BehaviorPlugin
           behaviors={[...codeBlockBehaviors, ...captionBehaviors, pasteLinkAsEmbed]}
@@ -264,5 +281,49 @@ describe('captions that are still a string', () => {
       ['d', ''],
     ])
     expect(legacyCaptions(undefined, ['image']).size).toBe(0)
+  })
+})
+
+describe('a caption that is still a string, in a piece the room may change', () => {
+  const legacy = (caption: string): Block[] => [
+    {...image('i'), caption},
+    paragraph('p', 'After'),
+  ]
+  /** The document goes on holding the string: what the editor writes hasn't reached it yet. */
+  async function stale(caption: string) {
+    const document = legacy(caption)
+    sdk.body = document
+    const r = await room(document, <Migrate />)
+    return r
+  }
+  const later = () => act(async () => new Promise((resolve) => setTimeout(resolve, 450)))
+
+  it('is rewritten as text', async () => {
+    const r = await stale('Old')
+    expect(captionToText(r.block('i').caption)).toBe('Old')
+    expect(Array.isArray(r.block('i').caption)).toBe(true)
+  })
+
+  it('is rewritten once, so what the Writer writes next is kept', async () => {
+    const r = await stale('Old')
+    await r.caret('i', 'end')
+    await r.send({type: 'insert.text', text: ', and new'})
+    await later()
+    expect(captionToText(r.block('i').caption)).toBe('Old, and new')
+  })
+
+  it('stays cleared when the Writer clears it', async () => {
+    const r = await stale('Old')
+    await r.send({type: 'block.unset', at: [{_key: 'i'}], props: ['caption']})
+    await later()
+    expect(captionToText(r.block('i').caption)).toBe('')
+  })
+
+  it('that was empty doesn’t take away the caption the Writer adds', async () => {
+    const r = await stale('')
+    await r.caret('i', 'end')
+    await r.send({type: 'insert.text', text: 'Mine'})
+    await later()
+    expect(captionToText(r.block('i').caption)).toBe('Mine')
   })
 })

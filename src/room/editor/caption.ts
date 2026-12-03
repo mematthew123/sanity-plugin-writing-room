@@ -1,10 +1,16 @@
-import {type EditorSchema, type EditorSnapshot, type Path, useEditor} from '@portabletext/editor'
+import {
+  type EditorSchema,
+  type EditorSnapshot,
+  type Path,
+  useEditor,
+  useEditorSelector,
+} from '@portabletext/editor'
 import {defineBehavior, raise} from '@portabletext/editor/behaviors'
 import {getFocusTextBlock, isSelectionCollapsed} from '@portabletext/editor/selectors'
 import {getNode, getSibling} from '@portabletext/editor/traversal'
 import {type DocumentHandle, useDocument} from '@sanity/sdk-react'
 import {createContext, useContext, useEffect, useMemo, useState} from 'react'
-import {textToCaption} from '../../caption'
+import {captionToText, textToCaption} from '../../caption'
 import {paragraphBeside} from './code-block'
 
 /** The field of an image or an Embed the room writes a caption in. */
@@ -158,21 +164,58 @@ export function useLegacyCaptions(
   const {data: body} = useDocument<unknown>({...handle, path})
   const types = useMemo(() => captionTypes(schema), [schema])
   const legacy = useMemo(() => legacyCaptions(body, types), [body, types])
+  // The document goes on saying a caption is a string for a while after the editor has rewritten
+  // it. Each is rewritten once, so what the Writer does to it next is never written over.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- another editor starts over
+  const rewritten = useMemo(() => new Set<string>(), [editor])
+  // The blocks arrive in the editor after it is set up, and only then can they be rewritten.
+  const arrived = useEditorSelector(editor, (snapshot) =>
+    snapshot.context.value
+      .map((block) => block._key)
+      .filter((key) => legacy.has(key))
+      .join(' '),
+  )
   const [attempt, setAttempt] = useState(0)
+  const [ready, setReady] = useState(0)
   useEffect(() => {
-    if (readOnly || legacy.size === 0 || attempt >= MAX_REWRITE_ATTEMPTS) return undefined
+    // An editor that has just become ready takes what it dropped while it was setting up.
+    const subscription = editor.on('ready', () => {
+      setAttempt(0)
+      setReady((count) => count + 1)
+    })
+    return () => subscription.unsubscribe()
+  }, [editor])
+  useEffect(() => {
+    if (readOnly) return undefined
     const {keyGenerator} = editor.getSnapshot().context
+    const blockOf = (key: string) =>
+      editor.getSnapshot().context.value.find((block) => block._key === key) as Block | undefined
+    let waiting = false
     for (const [key, text] of legacy) {
+      if (rewritten.has(key)) continue
       const at: Path = [{_key: key}]
-      editor.send(
-        text.trim()
-          ? {type: 'block.set', at, props: {[CAPTION_FIELD]: textToCaption(text, keyGenerator)}}
-          : {type: 'block.unset', at, props: [CAPTION_FIELD]},
-      )
+      const caption = text.trim() ? textToCaption(text, keyGenerator) : undefined
+      const before = blockOf(key)
+      // A caption the Writer has already written here is theirs to keep.
+      const theirs = Array.isArray(before?.caption) && captionToText(before.caption) !== ''
+      if (before && !theirs) {
+        editor.send(
+          caption
+            ? {type: 'block.set', at, props: {[CAPTION_FIELD]: caption}}
+            : {type: 'block.unset', at, props: [CAPTION_FIELD]},
+        )
+      }
+      // The editor takes what it is sent at once, or, still setting up, drops it.
+      const after = blockOf(key)
+      const taken =
+        theirs ||
+        (!!after && (!caption || captionToText(after.caption) === captionToText(caption)))
+      if (taken) rewritten.add(key)
+      else waiting = true
     }
-    // An editor that is still setting up drops what it is sent, and nothing then changes to ask again.
+    if (!waiting || attempt >= MAX_REWRITE_ATTEMPTS) return undefined
     const again = setTimeout(() => setAttempt((count) => count + 1), REWRITE_RETRY_DELAY)
     return () => clearTimeout(again)
-  }, [editor, legacy, readOnly, attempt])
+  }, [editor, legacy, arrived, rewritten, readOnly, attempt, ready])
   return legacy
 }
