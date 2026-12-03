@@ -12,7 +12,7 @@ export function Caption({blockKey, children}: {blockKey: string; children: React
     <>
       {legacy !== undefined && (
         <div className={styles.caption} contentEditable={false}>
-          {legacy}
+          <div className={styles.line}>{legacy}</div>
         </div>
       )}
       <div
@@ -26,13 +26,20 @@ export function Caption({blockKey, children}: {blockKey: string; children: React
   )
 }
 
-export function CaptionLine({attributes, children, node, readOnly}: TextBlockRenderProps) {
+export function CaptionLine({
+  attributes,
+  children,
+  node,
+  focused,
+  readOnly,
+}: TextBlockRenderProps) {
   const empty = captionToText([node]) === ''
   return (
     <div
       {...attributes}
       className={styles.line}
       data-empty={empty || undefined}
+      data-focused={focused || undefined}
       data-read-only={readOnly || undefined}
       data-placeholder="Add a caption (optional)"
     >
