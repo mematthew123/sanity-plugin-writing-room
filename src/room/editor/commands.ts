@@ -8,6 +8,7 @@ import {PlayIcon} from '@sanity/icons/Play'
 import {UlistIcon} from '@sanity/icons/Ulist'
 import {UploadIcon} from '@sanity/icons/Upload'
 import {type BodyAllows} from './allows'
+import {newCodeBlockEvents} from './code-block'
 import {type BodyImages} from './image-sources'
 
 export type InsertCommandId =
@@ -100,14 +101,7 @@ export function commandEvents(id: InsertCommandId, allows: BodyAllows) {
         {type: 'insert.block', block: {_type: allows.roomBlock('embed')!}, placement: 'auto', select: 'start'} as const,
       ]
     case 'codeBlock':
-      return [
-        {
-          type: 'insert.block',
-          block: {_type: allows.roomBlock('codeBlock')!, language: 'text'},
-          placement: 'auto',
-          select: 'start',
-        } as const,
-      ]
+      return newCodeBlockEvents(allows.roomBlock('codeBlock')!)
     case 'sectionBreak':
       // Before the empty line, so the Writer carries straight on.
       return [

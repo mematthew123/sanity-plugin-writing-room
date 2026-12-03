@@ -36,23 +36,31 @@
   }
 }
 
+.controls {
+  margin-top: 0;
+}
+
 .code {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
   min-height: 1.6em;
-  padding: 0;
-  overflow: hidden;
-  border: 0;
-  background-color: transparent;
+  overflow-x: auto;
   color: var(--calm-color-ink);
-  caret-color: var(--calm-color-accent);
   font-family: var(--calm-font-mono);
   font-size: var(--calm-type-code);
   line-height: 1.6;
   tab-size: 2;
   white-space: pre;
-  overflow-x: auto;
-  resize: none;
-  outline: none;
+  text-wrap: nowrap;
+}
+
+/* The old code stands in for the lines until the room has rewritten it. */
+[data-legacy] > [data-code-lines] {
+  display: none;
+}
+
+.line {
+  margin: 0;
+  /* Room for the language picker, which sits over the first line. */
+  &:first-child {
+    padding-inline-end: 9em;
+  }
 }

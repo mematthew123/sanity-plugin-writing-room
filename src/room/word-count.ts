@@ -1,7 +1,10 @@
+import {linesToCode} from '../code-lines'
+
 interface Node {
   _type?: string
   children?: Array<{text?: unknown}>
   code?: unknown
+  lines?: unknown
   caption?: unknown
 }
 
@@ -20,6 +23,7 @@ export function wordCount(body: unknown): number {
       words += countWords((node.children ?? []).map((child) => (typeof child.text === 'string' ? child.text : '')).join(''))
     } else {
       if (typeof node.code === 'string') words += countWords(node.code)
+      words += countWords(linesToCode(node.lines))
       if (typeof node.caption === 'string') words += countWords(node.caption)
     }
   }

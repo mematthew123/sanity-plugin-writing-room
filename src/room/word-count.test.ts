@@ -1,4 +1,5 @@
 import {describe, expect, it} from 'vitest'
+import {codeToLines} from '../code-lines'
 import {readingTime, wordCount} from './word-count'
 
 const block = (...texts: string[]) => ({
@@ -14,7 +15,7 @@ describe('wordCount', () => {
   it('counts code and captions too (not bare symbols), but not the Section Break ornament', () => {
     expect(
       wordCount([
-        {_type: 'codeBlock', code: 'const a = 1'},
+        {_type: 'codeBlock', lines: codeToLines('const a\n= 1')},
         {_type: 'image', caption: 'A quiet morning'},
         {_type: 'sectionBreak', kind: 'break'},
       ]),
