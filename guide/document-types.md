@@ -90,7 +90,7 @@ const components = {
 
 In GROQ, `array::join(lines[].children[0].text, "\n")` gives the same string.
 
-In the room: Enter starts a new line, Tab indents by two spaces, and pasted text keeps its lines and indentation. To leave, press Enter a third time after two blank lines at the end, or Cmd/Ctrl+Enter from anywhere. In the document form, the code is a plain text area.
+In the room: Enter starts a new line with the indentation of the line before it, Tab indents by two spaces, Shift+Tab takes one step of indentation off the line, and pasted text keeps its lines and indentation. To leave, press Enter a third time after two blank lines at the end (a line holding only its indentation counts as blank), or Cmd/Ctrl+Enter from anywhere. In the document form, the code is a plain text area.
 
 **Before 0.8.0** a Code Block held its code in one `code` string. The room rewrites such a block as `lines` the first time it opens the document for writing, so there is nothing you have to run. Until a document has been opened, your site will still find `code` on it, so read both for a while (`value.code ?? …`), or convert everything at once with a migration:
 
