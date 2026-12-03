@@ -65,7 +65,8 @@ export function essayBody(imageAssetId: string) {
       _key: next(),
       asset: {_type: 'reference', _ref: imageAssetId},
       alt: essay.imageAlt,
-      caption: essay.imageCaption,
+      // Text blocks, as the room writes a caption in place under the picture.
+      caption: [block('normal', essay.imageCaption)],
     },
     block('h2', 'What stays'),
     block(

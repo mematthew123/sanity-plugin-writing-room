@@ -50,6 +50,26 @@ test('insert-menu: a slash on an empty line', async ({page, post, shot}) => {
   await shot('insert-menu')
 })
 
+test('code-block: code written in place, like any other line', async ({page, post, shot}) => {
+  await new Room(page).open(post)
+  await caretAfter(page, 'one at a time.')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('```')
+  const language = page.getByRole('combobox', {name: 'Language'})
+  await expect(language).toBeVisible()
+  await language.selectOption('typescript')
+  // Back on the code's one line, to write the rest of it.
+  await page.locator('[data-code-lines]').click()
+  // Enter keeps the indentation of the line before it, and Shift+Tab takes a step of it off.
+  await page.keyboard.type('export default defineConfig({')
+  await page.keyboard.press('Enter')
+  await page.keyboard.type("  plugins: [writingRoom({types: ['post']})],")
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.type('})')
+  await shot('code-block')
+})
+
 test('details: everything that isn’t the title or the body', async ({page, post, shot}) => {
   const room = new Room(page)
   await room.open(post)

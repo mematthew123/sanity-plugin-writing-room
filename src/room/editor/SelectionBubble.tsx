@@ -22,6 +22,7 @@ import {
 import {useBodyAllows} from './allows'
 import {Floating, FloatingInput, FloatingRow, FloatingSurface, useViewportChanges} from './floating'
 import {PillButton} from '../primitives'
+import {focusCaption} from './caption'
 import {inCodeBlock} from './code-block'
 import {normalizeHref} from './link'
 import styles from './SelectionBubble.module.css'
@@ -33,6 +34,8 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
   const onBlockObject = useEditorSelector(editor, (snapshot) => !!getFocusBlockObject(snapshot))
   // Code takes no formatting, so there is nothing to offer over it.
   const inCode = useEditorSelector(editor, inCodeBlock)
+  // A caption takes bold, italic and links, but is never a heading or a quote.
+  const inCaption = useEditorSelector(editor, (snapshot) => !!focusCaption(snapshot))
   const selection = useEditorSelector(editor, (snapshot) => snapshot.context.selection)
   const bold = useEditorSelector(editor, isActiveDecorator('strong'))
   const italic = useEditorSelector(editor, isActiveDecorator('em'))
@@ -46,9 +49,9 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
     bold: allows.decorator('strong'),
     italic: allows.decorator('em'),
     link: allows.annotation('link'),
-    heading: allows.style('h2'),
-    subheading: allows.style('h3'),
-    quote: allows.style('blockquote'),
+    heading: !inCaption && allows.style('h2'),
+    subheading: !inCaption && allows.style('h3'),
+    quote: !inCaption && allows.style('blockquote'),
   }
   const hasMarks = can.bold || can.italic || can.link
   const hasStyles = can.heading || can.subheading || can.quote
@@ -97,7 +100,11 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
   function submitLink() {
     const href = linkDraft === null ? null : normalizeHref(linkDraft)
     if (href && savedSelection) {
-      editor.send({type: 'annotation.add', annotation: {name: 'link', value: {href}}, at: savedSelection})
+      editor.send({
+        type: 'annotation.add',
+        annotation: {name: 'link', value: {href}},
+        at: savedSelection,
+      })
     }
     setLinkDraft(null)
     editor.send({type: 'focus'})
@@ -122,13 +129,28 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
         {linkDraft === null ? (
           <FloatingRow>
             {can.bold && (
-              <BubbleButton label="Bold" icon={BoldIcon} active={bold} onPress={() => run({type: 'decorator.toggle', decorator: 'strong'})} />
+              <BubbleButton
+                label="Bold"
+                icon={BoldIcon}
+                active={bold}
+                onPress={() => run({type: 'decorator.toggle', decorator: 'strong'})}
+              />
             )}
             {can.italic && (
-              <BubbleButton label="Italic" icon={ItalicIcon} active={italic} onPress={() => run({type: 'decorator.toggle', decorator: 'em'})} />
+              <BubbleButton
+                label="Italic"
+                icon={ItalicIcon}
+                active={italic}
+                onPress={() => run({type: 'decorator.toggle', decorator: 'em'})}
+              />
             )}
             {!can.link ? null : linked ? (
-              <BubbleButton label="Remove link" icon={UnlinkIcon} active onPress={() => run({type: 'annotation.remove', annotation: {name: 'link'}})} />
+              <BubbleButton
+                label="Remove link"
+                icon={UnlinkIcon}
+                active
+                onPress={() => run({type: 'annotation.remove', annotation: {name: 'link'}})}
+              />
             ) : (
               <BubbleButton
                 label="Link"
@@ -141,24 +163,35 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
             )}
             {hasMarks && hasStyles && <span className={styles.divider} aria-hidden />}
             {can.heading && (
-              <BubbleButton label="Heading" active={heading} onPress={() => run({type: 'style.toggle', style: 'h2'})}>
+              <BubbleButton
+                label="Heading"
+                active={heading}
+                onPress={() => run({type: 'style.toggle', style: 'h2'})}
+              >
                 Heading
               </BubbleButton>
             )}
             {can.subheading && (
-              <BubbleButton label="Subheading" active={subheading} onPress={() => run({type: 'style.toggle', style: 'h3'})}>
+              <BubbleButton
+                label="Subheading"
+                active={subheading}
+                onPress={() => run({type: 'style.toggle', style: 'h3'})}
+              >
                 Subheading
               </BubbleButton>
             )}
             {can.quote && (
-              <BubbleButton label="Quote" active={quote} onPress={() => run({type: 'style.toggle', style: 'blockquote'})}>
+              <BubbleButton
+                label="Quote"
+                active={quote}
+                onPress={() => run({type: 'style.toggle', style: 'blockquote'})}
+              >
                 Quote
               </BubbleButton>
             )}
           </FloatingRow>
         ) : (
           <FloatingInput
-             
             autoFocus
             aria-label="Link address"
             placeholder="Paste or type a link, then press Enter"

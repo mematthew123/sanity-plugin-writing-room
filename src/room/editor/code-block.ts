@@ -21,12 +21,14 @@ export function focusCodeLine(snapshot: EditorSnapshot) {
   const focus = getFocusTextBlock(snapshot)
   if (!focus || focus.path.length < 3 || focus.path.at(-2) !== CODE_LINES_FIELD) return undefined
   const blockPath = focus.path.slice(0, -2)
-  const block = getNode(snapshot, blockPath)?.node as (Keyed & {_type?: string; lines?: unknown}) | undefined
+  const block = getNode(snapshot, blockPath)?.node as
+    (Keyed & {_type?: string; lines?: unknown}) | undefined
   if (!block || !isCodeBlockType(block._type) || !Array.isArray(block.lines)) return undefined
   const lines = block.lines as Array<Keyed & {children?: unknown}>
   const index = lines.findIndex((line) => line._key === focus.node._key)
   if (index === -1) return undefined
-  const text = (line: (typeof lines)[number]) => getTextBlockText(line as Parameters<typeof getTextBlockText>[0])
+  const text = (line: (typeof lines)[number]) =>
+    getTextBlockText(line as Parameters<typeof getTextBlockText>[0])
   const isEmpty = (line: (typeof lines)[number] | undefined) => !!line && text(line) === ''
   /** Nothing but the indentation a new line starts with. */
   const isBlank = (line: (typeof lines)[number] | undefined) => !!line && text(line).trim() === ''
@@ -62,12 +64,19 @@ export function newCodeBlockEvents(type: string, keyGenerator: () => string = ra
       placement: 'auto',
       select: 'none',
     },
-    {type: 'select', at: caretIn([{_key: key}, CODE_LINES_FIELD, {_key: line!._key}], line!.children[0]._key)},
+    {
+      type: 'select',
+      at: caretIn([{_key: key}, CODE_LINES_FIELD, {_key: line!._key}], line!.children[0]._key),
+    },
   ] as const
 }
 
-/** An empty paragraph beside a Code Block, with the caret in it. */
-function paragraphBeside(snapshot: EditorSnapshot, blockPath: Path, position: 'before' | 'after') {
+/** An empty paragraph beside a block, with the caret in it. */
+export function paragraphBeside(
+  snapshot: EditorSnapshot,
+  blockPath: Path,
+  position: 'before' | 'after',
+) {
   const {schema, keyGenerator} = snapshot.context
   const key = keyGenerator()
   const spanKey = keyGenerator()
@@ -88,8 +97,15 @@ function paragraphBeside(snapshot: EditorSnapshot, blockPath: Path, position: 'b
   ]
 }
 
-type KeyEvent = {key: string; altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean}
-const bare = (event: KeyEvent) => !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
+type KeyEvent = {
+  key: string
+  altKey: boolean
+  ctrlKey: boolean
+  metaKey: boolean
+  shiftKey: boolean
+}
+const bare = (event: KeyEvent) =>
+  !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey
 
 /**
  * A blank line belongs in code, so one Enter on an empty line stays. A third Enter after two blank
@@ -105,7 +121,10 @@ const leaveOnThirdEnter = defineBehavior({
     const last = code.lines.at(-1)!
     const before = code.lines.at(-2)!
     if (!code.isBlank(last) || !code.isBlank(before)) return false
-    return {blockPath: code.blockPath, drop: [last, before].map((line) => [...code.linesPath, {_key: line._key}])}
+    return {
+      blockPath: code.blockPath,
+      drop: [last, before].map((line) => [...code.linesPath, {_key: line._key}]),
+    }
   },
   actions: [
     ({snapshot}, {blockPath, drop}) => [
@@ -162,7 +181,11 @@ function focusLineIndent(snapshot: EditorSnapshot) {
   const first = focus.node.children[0]
   if (!first) return undefined
   const indent = /^[ \t]*/.exec(getTextBlockText(focus.node))![0]
-  return {indent, spanPath: [...focus.path, 'children', {_key: first._key}] as Path, spanKey: first._key}
+  return {
+    indent,
+    spanPath: [...focus.path, 'children', {_key: first._key}] as Path,
+    spanKey: first._key,
+  }
 }
 
 /** A new line of code starts as far in as the line it came from. */
@@ -197,7 +220,12 @@ const shiftTabOutdents = defineBehavior({
     (_, {spanPath, length}) =>
       length === 0
         ? []
-        : [raise({type: 'delete', at: {anchor: {path: spanPath, offset: 0}, focus: {path: spanPath, offset: length}}})],
+        : [
+            raise({
+              type: 'delete',
+              at: {anchor: {path: spanPath, offset: 0}, focus: {path: spanPath, offset: length}},
+            }),
+          ],
   ],
 })
 

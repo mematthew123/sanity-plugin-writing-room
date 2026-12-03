@@ -7,12 +7,14 @@ import {
   type EditorSchema,
   type TextBlockRenderProps,
 } from '@portabletext/editor'
+import {CaptionLine} from './blocks/Caption'
 import {CodeBlock, CodeLine} from './blocks/CodeBlock'
 import {EmbedBlock} from './blocks/EmbedBlock'
 import {ImageBlock} from './blocks/ImageBlock'
 import {SectionBreak} from './blocks/SectionBreak'
 import {UnknownBlock} from './blocks/UnknownBlock'
 import {ROOM_BLOCK_NAMES, ROOM_BLOCKS} from './allows'
+import {CAPTION_FIELD, captionInPlace} from './caption'
 import {CODE_LINES_FIELD} from './code-block'
 
 function TextBlock({attributes: pteAttributes, children, node}: TextBlockRenderProps) {
@@ -49,8 +51,6 @@ const knownNodes = [
       </span>
     ),
   }),
-  defineBlockObject({type: 'image', render: (props) => <ImageBlock {...props} />}),
-  ...ROOM_BLOCKS.embed.map((type) => defineBlockObject({type, render: (props) => <EmbedBlock {...props} />})),
   // A container: its lines are text blocks of their own, written in place.
   ...ROOM_BLOCKS.codeBlock.map((type) =>
     defineContainer({
@@ -65,6 +65,26 @@ const knownNodes = [
   ),
 ]
 
+const captionLine = defineTextBlock({type: 'block', render: (props) => <CaptionLine {...props} />})
+
+/**
+ * An image or an Embed. Where the body stores its caption as text blocks it is a container, and
+ * the caption is written in place; a Studio's own type with a string caption keeps its input.
+ */
+function captioned(
+  schema: EditorSchema,
+  type: string,
+  Block: typeof ImageBlock | typeof EmbedBlock,
+) {
+  return captionInPlace(schema, type)
+    ? defineContainer({
+        type,
+        arrayField: CAPTION_FIELD,
+        render: (props) => <Block {...props} captionInPlace />,
+        of: [captionLine],
+      })
+    : defineBlockObject({type, render: (props) => <Block {...props} />})
+}
 
 /** Unknown block types get a placeholder so they keep their place. Memoise on the schema. */
 export function bodyNodes(schema: EditorSchema) {
@@ -72,11 +92,18 @@ export function bodyNodes(schema: EditorSchema) {
     .filter((block) => block.name !== 'image' && !ROOM_BLOCK_NAMES.has(block.name))
     .map((block) => {
       const title = block.title ?? block.name
-      return defineBlockObject({type: block.name, render: (props) => <UnknownBlock {...props} title={title} />})
+      return defineBlockObject({
+        type: block.name,
+        render: (props) => <UnknownBlock {...props} title={title} />,
+      })
     })
   // Each room block is known by two names, and a body rarely has both.
   const has = new Set(schema.blockObjects.map((block) => block.name))
-  const known = knownNodes.filter(
+  const known = [
+    ...knownNodes,
+    captioned(schema, 'image', ImageBlock),
+    ...ROOM_BLOCKS.embed.map((type) => captioned(schema, type, EmbedBlock)),
+  ].filter(
     (node) => (node.kind !== 'container' && node.kind !== 'blockObject') || has.has(node.type),
   )
   return [...known, ...unknown]

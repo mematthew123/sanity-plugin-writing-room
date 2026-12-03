@@ -1,3 +1,4 @@
+import {captionToText} from '../caption'
 import {linesToCode} from '../code-lines'
 
 interface Node {
@@ -20,11 +21,15 @@ export function wordCount(body: unknown): number {
   let words = 0
   for (const node of body as Node[]) {
     if (node._type === 'block') {
-      words += countWords((node.children ?? []).map((child) => (typeof child.text === 'string' ? child.text : '')).join(''))
+      words += countWords(
+        (node.children ?? [])
+          .map((child) => (typeof child.text === 'string' ? child.text : ''))
+          .join(''),
+      )
     } else {
       if (typeof node.code === 'string') words += countWords(node.code)
       words += countWords(linesToCode(node.lines))
-      if (typeof node.caption === 'string') words += countWords(node.caption)
+      words += countWords(captionToText(node.caption))
     }
   }
   return words

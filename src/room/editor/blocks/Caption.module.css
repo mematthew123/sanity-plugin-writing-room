@@ -1,0 +1,37 @@
+.caption {
+  margin-top: var(--calm-space-sm);
+  color: var(--calm-color-ink-muted);
+  font-family: var(--calm-font-ui);
+  font-size: var(--calm-type-ui-size);
+
+  /* The string it used to be is shown in its place until it has been rewritten. */
+  &[data-legacy] {
+    display: none;
+  }
+
+  &:has(> .line[data-empty][data-read-only]) {
+    display: none;
+  }
+}
+
+.line {
+  position: relative;
+  padding: var(--calm-space-xs) 0;
+
+  &[data-focused] {
+    color: var(--calm-color-ink);
+  }
+
+  &[data-empty]::before {
+    content: attr(data-placeholder);
+    position: absolute;
+    opacity: 0.85;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Nothing to ask for in a piece that can't be written in. */
+  &[data-empty][data-read-only] {
+    display: none;
+  }
+}

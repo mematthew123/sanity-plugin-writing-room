@@ -1,14 +1,25 @@
-import {type BlockObjectRenderProps} from '@portabletext/editor'
+import {type BlockObjectRenderProps, type ContainerRenderProps} from '@portabletext/editor'
 import {useDataset, useProjectId} from 'sanity'
 import {imageUrl} from '../../../lib/image-url'
 import {useBodyAllows} from '../allows'
 import {useBlockField} from '../use-block-field'
+import {Caption} from './Caption'
 import {BlockFrame, Controls, FieldInput} from './frame'
 import styles from './ImageBlock.module.css'
 
 const ROOM_IMAGE_WIDTH = 1520
 
-export function ImageBlock({attributes, children, node, selected}: BlockObjectRenderProps) {
+/**
+ * `captionInPlace` is for a body that stores the caption as text blocks: the image is then a
+ * container, and its children are the caption, written under the picture like any other line.
+ */
+export function ImageBlock({
+  attributes,
+  children,
+  node,
+  selected,
+  captionInPlace = false,
+}: (BlockObjectRenderProps | ContainerRenderProps) & {captionInPlace?: boolean}) {
   const projectId = useProjectId()
   const dataset = useDataset()
   const ref = (node.asset as {_ref?: string} | undefined)?._ref
@@ -18,11 +29,11 @@ export function ImageBlock({attributes, children, node, selected}: BlockObjectRe
   // A Studio's image type may have no alt or caption.
   const allows = useBodyAllows()
   const hasAlt = allows.blockField(node._type, 'alt')
-  const hasCaption = allows.blockField(node._type, 'caption')
+  const hasCaption = !captionInPlace && allows.blockField(node._type, 'caption')
 
   return (
     <BlockFrame {...attributes} data-calm-block={node._key} selected={selected}>
-      {children}
+      {!captionInPlace && children}
       <Controls>
         {src ? (
           <img className={styles.picture} src={src} alt={alt.value} draggable={false} />
@@ -49,6 +60,7 @@ export function ImageBlock({attributes, children, node, selected}: BlockObjectRe
           />
         )}
       </Controls>
+      {captionInPlace && <Caption blockKey={node._key}>{children}</Caption>}
     </BlockFrame>
   )
 }

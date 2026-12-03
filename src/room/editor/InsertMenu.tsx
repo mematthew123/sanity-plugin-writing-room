@@ -17,7 +17,7 @@ import {
 } from 'react'
 import {type AssetSource, useTranslation} from 'sanity'
 import {type BodyAllows, useBodyAllows} from './allows'
-import {inCodeBlock} from './code-block'
+import {inContainer} from './caption'
 import {commandEvents, type InsertCommand, type InsertCommandId, matchCommands} from './commands'
 import {Floating, FloatingSurface, useViewportChanges} from './floating'
 import {type BodyImages} from './image-sources'
@@ -30,9 +30,15 @@ const slashPicker = (allows: BodyAllows, images: BodyImages) =>
     keyword: /\w*/,
     guard: ({snapshot}) => {
       const focus = getFocusTextBlock(snapshot)
-      return !!focus && !inCodeBlock(snapshot) && !focus.node.listItem && getTextBlockText(focus.node) === '/'
+      return (
+        !!focus &&
+        !inContainer(snapshot) &&
+        !focus.node.listItem &&
+        getTextBlockText(focus.node) === '/'
+      )
     },
-    getMatches: ({keyword}) => matchCommands(keyword, allows, images).map((command) => ({...command, key: command.id})),
+    getMatches: ({keyword}) =>
+      matchCommands(keyword, allows, images).map((command) => ({...command, key: command.id})),
     onSelect: [
       ({event}) => [
         raise({type: 'delete', at: event.patternSelection}),
@@ -48,7 +54,7 @@ function useOnEmptyLine() {
     const focus = getFocusTextBlock(snapshot)
     return (
       !!focus &&
-      !inCodeBlock(snapshot) &&
+      !inContainer(snapshot) &&
       !focus.node.listItem &&
       (!focus.node.style || focus.node.style === 'normal') &&
       isEmptyTextBlock(snapshot.context, focus.node)
@@ -98,11 +104,14 @@ export function InsertMenu({
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(0)
 
-  const showPlus = editorFocused && onEmptyLine && commands.length > 0 && picker.snapshot.matches('idle')
+  const showPlus =
+    editorFocused && onEmptyLine && commands.length > 0 && picker.snapshot.matches('idle')
 
   const measure = useCallback(() => {
     const block =
-      showPlus || menuOpen || choosingSource ? editor.dom.getStartBlockElement(editor.getSnapshot()) : null
+      showPlus || menuOpen || choosingSource
+        ? editor.dom.getStartBlockElement(editor.getSnapshot())
+        : null
     setLineRect(block ? block.getBoundingClientRect() : null)
   }, [editor, showPlus, menuOpen, choosingSource])
   useLayoutEffect(measure, [measure, selection])
@@ -222,8 +231,7 @@ export function InsertMenu({
             onChoose={(index) => runCommand(commands[index ?? activeIndex]!.id)}
             keyboard={{
               next: () => setActiveIndex((i) => (i + 1) % commands.length),
-              previous: () =>
-                setActiveIndex((i) => (i - 1 + commands.length) % commands.length),
+              previous: () => setActiveIndex((i) => (i - 1 + commands.length) % commands.length),
             }}
           />
         </Floating>
@@ -266,7 +274,8 @@ function Menu({
 
   // Focus stays on the list (aria-activedescendant), so the browser won't scroll the active option into view.
   useLayoutEffect(() => {
-    if (activeId) document.getElementById(`calm-insert-${activeId}`)?.scrollIntoView({block: 'nearest'})
+    if (activeId)
+      document.getElementById(`calm-insert-${activeId}`)?.scrollIntoView({block: 'nearest'})
   }, [activeId])
 
   return (
@@ -282,7 +291,7 @@ function Menu({
           onBlur={onLeave}
           aria-activedescendant={`calm-insert-${activeId}`}
           tabIndex={keyboard ? 0 : -1}
-           
+
           autoFocus={!!keyboard}
           onKeyDown={(event) => {
             if (!keyboard) return

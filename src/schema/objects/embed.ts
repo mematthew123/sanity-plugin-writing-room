@@ -1,6 +1,8 @@
 import {PlayIcon} from '@sanity/icons/Play'
 import {defineField, defineType} from 'sanity'
+import {captionToText} from '../../caption'
 import {EMBED_PROVIDER_NAMES, parseEmbedUrl} from '../../embed'
+import {caption} from './caption'
 
 export const embed = defineType({
   name: 'embed',
@@ -18,17 +20,14 @@ export const embed = defineType({
           return parseEmbedUrl(url) ? true : 'This link isn’t from YouTube, Vimeo or Spotify.'
         }),
     }),
-    defineField({
-      name: 'caption',
-      type: 'string',
-    }),
+    caption,
   ],
   preview: {
     select: {url: 'url', caption: 'caption'},
     prepare({url, caption}) {
       const parsed = url ? parseEmbedUrl(url) : null
       return {
-        title: caption || url || 'Embed',
+        title: captionToText(caption) || url || 'Embed',
         subtitle: parsed ? EMBED_PROVIDER_NAMES[parsed.provider] : 'Embed',
       }
     },
