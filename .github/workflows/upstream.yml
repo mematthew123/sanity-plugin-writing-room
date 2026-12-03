@@ -1,0 +1,67 @@
+name: Upstream
+
+# Every night, the smoke test in a fresh Studio, with whatever Sanity and its dependencies released
+# that day. Nothing here has to change for it to start failing: a patch release of a package the
+# plugin shares with Sanity is enough (in November 2026, @portabletext/editor 8.2.17). CI only
+# runs on a push, so without this the first to find out is the next pull request, or a Studio.
+#
+# A failure opens an issue, or adds to the one already open. GitHub turns a schedule off after 60
+# days without a commit to the repository; it says so by email, and "Enable workflow" on the
+# Actions page turns it back on.
+
+on:
+  schedule:
+    - cron: '17 6 * * *' # 06:17 UTC, away from the top of the hour, when schedules queue
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  smoke:
+    name: In a fresh Studio (${{ matrix.sanity }} sanity)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The same two as CI: the declared minimum, and the newest, which is also embedded in Next.js.
+          - sanity: minimum
+          - sanity: latest
+            flags: --embedded
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Smoke test
+        env:
+          SANITY: ${{ matrix.sanity }}
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          if [ "$SANITY" = minimum ]; then
+            SANITY=$(node -p "require('./package.json').peerDependencies.sanity.replace(/^[^0-9]*/, '')")
+          fi
+          pnpm smoke "$SANITY" $FLAGS
+
+      - name: Say so in an issue
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: The smoke test fails against today's releases
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          WHICH: ${{ matrix.sanity }}
+        run: |
+          body="The nightly smoke test failed with the $WHICH \`sanity\`: $RUN
+
+          Nothing in this repository changed, so a release upstream did. The run's log says which check failed."
+          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$body"
+          fi
