@@ -1,19 +1,41 @@
-import {type BlockObjectRenderProps, useEditor} from '@portabletext/editor'
+import {
+  type BlockObjectRenderProps,
+  type ContainerRenderProps,
+  useEditor,
+} from '@portabletext/editor'
+import {type ReactNode} from 'react'
 import {useState} from 'react'
 import {EMBED_PROVIDER_NAMES, embedPlayerUrl, parseEmbedUrl} from '../../../embed'
 import {useBlockField} from '../use-block-field'
+import {Caption} from './Caption'
 import {BlockFrame, Caution, Controls, FieldInput} from './frame'
 import styles from './EmbedBlock.module.css'
 
-export function EmbedBlock({attributes, children, node, selected, focused}: BlockObjectRenderProps) {
+/**
+ * `captionInPlace` is for a body that stores the caption as text blocks: the Embed is then a
+ * container, and its children are the caption, written in the card like any other line.
+ */
+export function EmbedBlock({
+  attributes,
+  children,
+  node,
+  selected,
+  focused,
+  captionInPlace = false,
+}: (BlockObjectRenderProps | ContainerRenderProps) & {captionInPlace?: boolean}) {
   const url = typeof node.url === 'string' ? node.url : ''
+  const caption = captionInPlace ? <Caption blockKey={node._key}>{children}</Caption> : undefined
   return (
     <BlockFrame {...attributes} data-calm-block={node._key} selected={selected}>
-      {children}
+      {!captionInPlace && children}
       {url ? (
-        <EmbedCard blockKey={node._key} url={url} caption={node.caption} />
+        <EmbedCard blockKey={node._key} url={url} caption={node.caption} captionInPlace={caption} />
       ) : (
-        <EmbedLinkPrompt blockKey={node._key} autoFocus={focused} />
+        <>
+          <EmbedLinkPrompt blockKey={node._key} autoFocus={focused} />
+          {/* The editor needs the caption's lines on the page, but there is nothing to caption yet. */}
+          {caption && <div hidden>{caption}</div>}
+        </>
       )}
     </BlockFrame>
   )
@@ -38,7 +60,6 @@ function EmbedLinkPrompt({blockKey, autoFocus}: {blockKey: string; autoFocus: bo
     <div className={styles.card}>
       <Controls>
         <FieldInput
-           
           autoFocus={autoFocus}
           aria-label="Embed link"
           data-calm-field={`${blockKey}.url`}
@@ -62,23 +83,41 @@ function EmbedLinkPrompt({blockKey, autoFocus}: {blockKey: string; autoFocus: bo
   )
 }
 
-function EmbedCard({blockKey, url, caption}: {blockKey: string; url: string; caption: unknown}) {
+function EmbedCard({
+  blockKey,
+  url,
+  caption,
+  captionInPlace,
+}: {
+  blockKey: string
+  url: string
+  caption: unknown
+  captionInPlace: ReactNode
+}) {
   const [previewing, setPreviewing] = useState(false)
-  const captionField = useBlockField(blockKey, 'caption', caption)
+  const captionField = useBlockField(blockKey, 'caption', captionInPlace ? undefined : caption)
   const embed = parseEmbedUrl(url)
 
   return (
     <div className={styles.card}>
       <Controls>
         <div className={styles.header}>
-          <span className={styles.provider}>{embed ? EMBED_PROVIDER_NAMES[embed.provider] : 'Embed'}</span>
+          <span className={styles.provider}>
+            {embed ? EMBED_PROVIDER_NAMES[embed.provider] : 'Embed'}
+          </span>
           {embed && (
-            <button className={styles.previewToggle} type="button" onClick={() => setPreviewing((on) => !on)}>
+            <button
+              className={styles.previewToggle}
+              type="button"
+              onClick={() => setPreviewing((on) => !on)}
+            >
               {previewing ? 'Hide preview' : 'Preview'}
             </button>
           )}
         </div>
-        <div className={styles.link} title={url}>{url}</div>
+        <div className={styles.link} title={url}>
+          {url}
+        </div>
         {previewing && embed && (
           <iframe
             className={styles.player}
@@ -90,14 +129,17 @@ function EmbedCard({blockKey, url, caption}: {blockKey: string; url: string; cap
           />
         )}
         {!embed && <Caution>This link isn’t from YouTube, Vimeo or Spotify.</Caution>}
-        <FieldInput
-          aria-label="Caption"
-          placeholder="Add a caption (optional)"
-          value={captionField.value}
-          onChange={(event) => captionField.onChange(event.currentTarget.value)}
-          onBlur={captionField.onBlur}
-        />
+        {!captionInPlace && (
+          <FieldInput
+            aria-label="Caption"
+            placeholder="Add a caption (optional)"
+            value={captionField.value}
+            onChange={(event) => captionField.onChange(event.currentTarget.value)}
+            onBlur={captionField.onBlur}
+          />
+        )}
       </Controls>
+      {captionInPlace}
     </div>
   )
 }

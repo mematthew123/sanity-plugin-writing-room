@@ -26,6 +26,7 @@ import {type ChosenImage, chosenImage, useBodyImages} from './image-sources'
 import {ImageSourceDialog} from './ImageSourceDialog'
 import {InsertMenu} from './InsertMenu'
 import {LinkPopover} from './LinkPopover'
+import {captionBehaviors, LegacyCaptionsProvider, useLegacyCaptions} from './caption'
 import {codeBlockBehaviors, useLegacyCodeBlocks} from './code-block'
 import {bodyNodes} from './nodes'
 import {RoomDocumentContext} from './room-document'
@@ -83,7 +84,9 @@ export function BodyEditor({
   // The outermost block: on a line of code, that is the Code Block the line is in.
   const focusKey = useEditorSelector(editor, (snapshot) => {
     const outermost = snapshot.context.selection?.focus.path[0]
-    return typeof outermost === 'object' && '_key' in outermost ? outermost._key : getFocusBlock(snapshot)?.node._key
+    return typeof outermost === 'object' && '_key' in outermost
+      ? outermost._key
+      : getFocusBlock(snapshot)?.node._key
   })
   useLegacyCodeBlocks(readOnly)
   const dimming = settings.focusDimming && focused && focusKey
@@ -91,6 +94,7 @@ export function BodyEditor({
 
   const schema = useEditorSelector(editor, (snapshot) => snapshot.context.schema)
   const nodes = useMemo(() => bodyNodes(schema), [schema])
+  const legacyCaptions = useLegacyCaptions(handle, path, schema, readOnly)
   const roomDocument = useMemo(() => ({handle, bodyField: path}), [handle, path])
   const pickImage = useCallback(() => fileInput.current?.click(), [])
   const {sources} = images
@@ -101,6 +105,7 @@ export function BodyEditor({
   const behaviors = useMemo(
     () => [
       ...codeBlockBehaviors,
+      ...captionBehaviors,
       exitStyleOnEmptyEnter,
       pasteLinkAsEmbed,
       // A Studio that has turned uploads off means it for a paste and a drop too.
@@ -119,7 +124,11 @@ export function BodyEditor({
     (chosen: AssetFromSource[]) => {
       setChoosing(null)
       const first = chosen[0]
-      if (first) place(() => chosenImage(first), 'That image couldn’t be added just now. Trying again is fine.')
+      if (first)
+        place(
+          () => chosenImage(first),
+          'That image couldn’t be added just now. Trying again is fine.',
+        )
       else editor.send({type: 'focus'})
     },
     [editor, place],
@@ -131,71 +140,81 @@ export function BodyEditor({
 
   return (
     <RoomDocumentContext.Provider value={roomDocument}>
-      <NodePlugin nodes={nodes} />
-      {/* Mounted before PasteLinkPlugin so pasted Embed links win over plain links. */}
-      <BehaviorPlugin behaviors={behaviors} />
-      <InputRulePlugin rules={inputRules} />
-      {/* Each shortcut does nothing when the body type can't store what it makes. */}
-      <MarkdownShortcutsPlugin
-        defaultStyle={({context}) => allowed(context, (a) => a.style('normal'), 'normal')}
-        headingStyle={({context, props}) => {
-          const style = props.level === 2 ? 'h2' : props.level === 3 ? 'h3' : undefined
-          return style && allowed(context, (a) => a.style(style), style)
-        }}
-        blockquoteStyle={({context}) => allowed(context, (a) => a.style('blockquote'), 'blockquote')}
-        unorderedList={({context}) => allowed(context, (a) => a.list('bullet'), 'bullet')}
-        orderedList={({context}) => allowed(context, (a) => a.list('number'), 'number')}
-        boldDecorator={({context}) => allowed(context, (a) => a.decorator('strong'), 'strong')}
-        italicDecorator={({context}) => allowed(context, (a) => a.decorator('em'), 'em')}
-        horizontalRuleObject={({context}) =>
-          sectionBreakFor(context)
-        }
-        linkObject={({context, props}) => allowed(context, (a) => a.annotation('link'), {_type: 'link', href: props.href})}
-      />
-      <PasteLinkPlugin />
-      {dimming && (
-        <style nonce={nonce}>{`[data-pt-editor] [data-calm-block]:not([data-calm-block="${CSS.escape(focusKey)}"]) { opacity: 0.35; }`}</style>
-      )}
-      <SDKPortableTextEditable
-        className={styles.prose}
-        {...handle}
-        path={path}
-        renderCursor={null}
-        spellCheck
-        aria-label="Body"
-        renderPlaceholder={() => (readOnly ? null : <span className={styles.placeholder}>Start writing…</span>)}
-      />
-      <SelectionBubble scheme={scheme} editorFocused={focused && !readOnly} />
-      <LinkPopover scheme={scheme} editorFocused={focused && !readOnly} />
-      <InsertMenu
-        scheme={scheme}
-        editorFocused={focused && !readOnly}
-        images={images}
-        choosingSource={choosing === 'sources'}
-        // Backing out of the list never closes a source that has since opened.
-        onChooseSource={(source) => setChoosing((current) => (current === 'sources' ? source : current))}
-      />
-      {choosing && choosing !== 'sources' && (
-        <ImageSourceDialog
-          source={choosing}
-          type={images.type}
-          onSelect={onChosen}
-          onClose={backToLine}
-          onFailed={onSourceFailed}
+      <LegacyCaptionsProvider value={legacyCaptions}>
+        <NodePlugin nodes={nodes} />
+        {/* Mounted before PasteLinkPlugin so pasted Embed links win over plain links. */}
+        <BehaviorPlugin behaviors={behaviors} />
+        <InputRulePlugin rules={inputRules} />
+        {/* Each shortcut does nothing when the body type can't store what it makes. */}
+        <MarkdownShortcutsPlugin
+          defaultStyle={({context}) => allowed(context, (a) => a.style('normal'), 'normal')}
+          headingStyle={({context, props}) => {
+            const style = props.level === 2 ? 'h2' : props.level === 3 ? 'h3' : undefined
+            return style && allowed(context, (a) => a.style(style), style)
+          }}
+          blockquoteStyle={({context}) =>
+            allowed(context, (a) => a.style('blockquote'), 'blockquote')
+          }
+          unorderedList={({context}) => allowed(context, (a) => a.list('bullet'), 'bullet')}
+          orderedList={({context}) => allowed(context, (a) => a.list('number'), 'number')}
+          boldDecorator={({context}) => allowed(context, (a) => a.decorator('strong'), 'strong')}
+          italicDecorator={({context}) => allowed(context, (a) => a.decorator('em'), 'em')}
+          horizontalRuleObject={({context}) => sectionBreakFor(context)}
+          linkObject={({context, props}) =>
+            allowed(context, (a) => a.annotation('link'), {_type: 'link', href: props.href})
+          }
         />
-      )}
-      <input
-        ref={fileInput}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(event) => {
-          const files = Array.from(event.currentTarget.files ?? [])
-          event.currentTarget.value = ''
-          if (files.length > 0) upload(files)
-        }}
-      />
+        <PasteLinkPlugin />
+        {dimming && (
+          <style
+            nonce={nonce}
+          >{`[data-pt-editor] [data-calm-block]:not([data-calm-block="${CSS.escape(focusKey)}"]) { opacity: 0.35; }`}</style>
+        )}
+        <SDKPortableTextEditable
+          className={styles.prose}
+          {...handle}
+          path={path}
+          renderCursor={null}
+          spellCheck
+          aria-label="Body"
+          renderPlaceholder={() =>
+            readOnly ? null : <span className={styles.placeholder}>Start writing…</span>
+          }
+        />
+        <SelectionBubble scheme={scheme} editorFocused={focused && !readOnly} />
+        <LinkPopover scheme={scheme} editorFocused={focused && !readOnly} />
+        <InsertMenu
+          scheme={scheme}
+          editorFocused={focused && !readOnly}
+          images={images}
+          choosingSource={choosing === 'sources'}
+          // Backing out of the list never closes a source that has since opened.
+          onChooseSource={(source) =>
+            setChoosing((current) => (current === 'sources' ? source : current))
+          }
+        />
+        {choosing && choosing !== 'sources' && (
+          <ImageSourceDialog
+            source={choosing}
+            type={images.type}
+            onSelect={onChosen}
+            onClose={backToLine}
+            onFailed={onSourceFailed}
+          />
+        )}
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(event) => {
+            const files = Array.from(event.currentTarget.files ?? [])
+            event.currentTarget.value = ''
+            if (files.length > 0) upload(files)
+          }}
+        />
+      </LegacyCaptionsProvider>
     </RoomDocumentContext.Provider>
   )
 }
@@ -214,7 +233,10 @@ function useTypewriterScrolling(enabled: boolean) {
       const target = surface.getBoundingClientRect().top + surface.clientHeight * TYPEWRITER_LINE
       surface.scrollBy({top: caret.top - target})
     }
-    const subscriptions = [editor.on('selection', keepLineInPlace), editor.on('mutation', keepLineInPlace)]
+    const subscriptions = [
+      editor.on('selection', keepLineInPlace),
+      editor.on('mutation', keepLineInPlace),
+    ]
     keepLineInPlace()
     return () => subscriptions.forEach((subscription) => subscription.unsubscribe())
   }, [editor, enabled])

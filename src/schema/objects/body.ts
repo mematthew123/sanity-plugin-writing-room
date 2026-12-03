@@ -1,5 +1,6 @@
 import {ImageIcon} from '@sanity/icons/Image'
 import {defineArrayMember, defineField, defineType, type PortableTextBlock} from 'sanity'
+import {caption, link} from './caption'
 
 const MAX_LIST_DEPTH = 2
 
@@ -34,24 +35,7 @@ export const body = defineType({
           {title: 'Bold', value: 'strong'},
           {title: 'Italic', value: 'em'},
         ],
-        annotations: [
-          defineArrayMember({
-            name: 'link',
-            type: 'object',
-            fields: [
-              defineField({
-                name: 'href',
-                title: 'Link',
-                type: 'url',
-                validation: (rule) =>
-                  rule
-                    .required()
-                    .uri({scheme: ['http', 'https', 'mailto']})
-                    .error('Links need a full web address, like https://example.com'),
-              }),
-            ],
-          }),
-        ],
+        annotations: [link],
       },
     }),
     defineArrayMember({
@@ -72,10 +56,7 @@ export const body = defineType({
               return 'Describe this image for people who can’t see it.'
             }),
         }),
-        defineField({
-          name: 'caption',
-          type: 'string',
-        }),
+        caption,
       ],
     }),
     defineArrayMember({type: 'embed'}),

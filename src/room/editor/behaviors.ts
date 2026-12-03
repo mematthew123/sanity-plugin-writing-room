@@ -4,7 +4,8 @@ import {isEmptyTextBlock} from '@portabletext/editor/utils'
 import {defineInputRule} from '@portabletext/plugin-input-rule'
 import {parseEmbedUrl} from '../../embed'
 import {bodyAllows} from './allows'
-import {inCodeBlock, newCodeBlockEvents} from './code-block'
+import {inContainer} from './caption'
+import {newCodeBlockEvents} from './code-block'
 import {CHOOSE_IMAGE_EVENT, PICK_IMAGE_EVENT} from './commands'
 
 export const exitStyleOnEmptyEnter = defineBehavior({
@@ -21,16 +22,22 @@ export const pasteLinkAsEmbed = defineBehavior({
   on: 'clipboard.paste',
   guard: ({snapshot, event}) => {
     const embedType = bodyAllows(snapshot.context.schema).roomBlock('embed')
-    if (!embedType || inCodeBlock(snapshot)) return false
+    if (!embedType || inContainer(snapshot)) return false
     const text = event.originEvent.dataTransfer.getData('text/plain').trim()
     if (!text || !parseEmbedUrl(text) || !isSelectionCollapsed(snapshot)) return false
     const focus = getFocusTextBlock(snapshot)
-    if (!focus || focus.node.listItem || !isEmptyTextBlock(snapshot.context, focus.node)) return false
+    if (!focus || focus.node.listItem || !isEmptyTextBlock(snapshot.context, focus.node))
+      return false
     return {url: text, embedType}
   },
   actions: [
     (_, {url, embedType}) => [
-      raise({type: 'insert.block', block: {_type: embedType, url}, placement: 'auto', select: 'end'}),
+      raise({
+        type: 'insert.block',
+        block: {_type: embedType, url},
+        placement: 'auto',
+        select: 'end',
+      }),
     ],
   ],
 })
@@ -44,7 +51,8 @@ export function imageFileBehaviors(upload: (files: File[]) => void) {
     defineBehavior({
       on: 'clipboard.paste',
       guard: ({snapshot, event}) => {
-        if (!bodyAllows(snapshot.context.schema).block('image') || inCodeBlock(snapshot)) return false
+        if (!bodyAllows(snapshot.context.schema).block('image') || inContainer(snapshot))
+          return false
         const files = imageFiles(event.originEvent.dataTransfer)
         return files.length > 0 ? {files} : false
       },
@@ -83,7 +91,7 @@ export const codeFenceRule = defineInputRule({
   on: /^```$/,
   guard: ({snapshot, event}) => {
     const codeType = bodyAllows(snapshot.context.schema).roomBlock('codeBlock')
-    if (!codeType || inCodeBlock(snapshot)) return false
+    if (!codeType || inContainer(snapshot)) return false
     const match = event.matches.at(0)
     return match ? {match, codeType} : false
   },
