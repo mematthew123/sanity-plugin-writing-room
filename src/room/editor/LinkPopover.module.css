@@ -14,8 +14,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  &:hover {
+  &:active {
     text-decoration: underline;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   svg {
@@ -30,9 +36,16 @@
   padding: 0 var(--calm-space-sm);
   color: var(--calm-color-ink-muted);
 
-  &:hover,
+  &:active,
   &:focus-visible {
     background: var(--calm-color-paper);
     color: var(--calm-color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--calm-color-paper);
+      color: var(--calm-color-ink);
+    }
   }
 }

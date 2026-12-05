@@ -194,6 +194,11 @@ export function SelectionBubble({scheme, editorFocused}: {scheme: string; editor
           <FloatingInput
             autoFocus
             aria-label="Link address"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
             placeholder="Paste or type a link, then press Enter"
             value={linkDraft}
             onChange={(event) => setLinkDraft(event.currentTarget.value)}

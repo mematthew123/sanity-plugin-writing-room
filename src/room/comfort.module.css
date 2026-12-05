@@ -1,6 +1,7 @@
 .quiet {
   color: var(--calm-color-ink-muted);
   font-size: var(--calm-type-ui-size-small);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -86,9 +87,15 @@ label.setting {
       color: var(--calm-color-ink);
     }
 
-    button:hover,
+    button:active,
     button:focus-visible {
       background: var(--calm-color-paper);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      button:hover {
+        background: var(--calm-color-paper);
+      }
     }
   }
 }

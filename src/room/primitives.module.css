@@ -3,7 +3,11 @@
   position: relative;
   height: 100%;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   scrollbar-gutter: stable;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   background: var(--calm-color-paper);
   color: var(--calm-color-ink);
   font-family: var(--calm-font-ui);
@@ -17,11 +21,22 @@
   }
 }
 
+.surface :where(button, a, summary, label, [role='button'], [role='option'], [role='radio'], [role='menuitem']) {
+  touch-action: manipulation;
+}
+
+.surface :where(button, [role='button'], [role='option'], [role='radio'], [role='menuitem']) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .column {
   box-sizing: content-box;
   max-width: var(--calm-measure);
   margin-inline: auto;
   padding: var(--calm-space-xxl) var(--calm-space-lg) var(--calm-space-xxl);
+  padding-inline: max(var(--calm-space-lg), env(safe-area-inset-left, 0px))
+    max(var(--calm-space-lg), env(safe-area-inset-right, 0px));
 
   @media (max-width: 40rem) {
     padding-block: var(--calm-space-lg) var(--calm-space-xl);
@@ -44,7 +59,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--calm-space-md);
-  padding: var(--calm-space-md) var(--calm-space-lg) var(--calm-space-lg);
+  padding: max(var(--calm-space-md), env(safe-area-inset-top, 0px))
+    max(var(--calm-space-lg), env(safe-area-inset-right, 0px)) var(--calm-space-lg)
+    max(var(--calm-space-lg), env(safe-area-inset-left, 0px));
   /* Paper behind the controls, so Prose never shows through. */
   background: linear-gradient(to bottom, var(--calm-color-paper) 60%, transparent);
   pointer-events: none;
@@ -55,7 +72,8 @@
 
   @media (max-width: 40rem) {
     gap: var(--calm-space-sm);
-    padding-inline: var(--calm-space-sm);
+    padding-inline: max(var(--calm-space-sm), env(safe-area-inset-left, 0px))
+      max(var(--calm-space-sm), env(safe-area-inset-right, 0px));
   }
 
   [data-recedes] {
@@ -87,6 +105,16 @@
     flex-shrink: 1;
     min-width: 0;
   }
+
+  &:last-child .recedes {
+    flex-shrink: 1;
+    min-width: min-content;
+  }
+
+  &:last-child .recedes button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
 }
 
 .quietButton {
@@ -106,10 +134,17 @@
     color var(--calm-motion-gentle) var(--calm-motion-easing),
     transform var(--calm-motion-press) var(--calm-motion-easing);
 
-  &:hover,
+  &:active,
   &:focus-visible {
     background: var(--calm-color-surface);
     color: var(--calm-color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--calm-color-surface);
+      color: var(--calm-color-ink);
+    }
   }
 
   &:focus-visible {

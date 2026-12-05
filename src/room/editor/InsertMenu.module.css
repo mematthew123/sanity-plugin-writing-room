@@ -19,11 +19,18 @@
     background-color var(--calm-motion-gentle) var(--calm-motion-easing),
     transform var(--calm-motion-press) var(--calm-motion-easing);
 
-  &:hover,
+  &:active,
   &:focus-visible,
   &[aria-expanded='true'] {
     background: var(--calm-color-surface);
     color: var(--calm-color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--calm-color-surface);
+      color: var(--calm-color-ink);
+    }
   }
 
   &:focus-visible {

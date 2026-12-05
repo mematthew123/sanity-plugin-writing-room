@@ -68,7 +68,9 @@ export function RoomField(props: FieldProps) {
       {fromPaste && <p className={styles.hint} data-calm-from-paste="">From your paste</p>}
       {props.description && <p className={styles.hint}>{props.description}</p>}
       {!isSwitch && props.children}
-      {problem && <p className={styles.problem} data-level={problem.level}>{problem.message}</p>}
+      <div className={styles.problemSlot}>
+        {problem && <p className={styles.problem} data-level={problem.level}>{problem.message}</p>}
+      </div>
     </div>
   )
 }

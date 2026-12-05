@@ -141,6 +141,7 @@ export function InsertMenu({
     return (
       <Floating anchor={caret} placement="below" align="start" scheme={scheme}>
         <Menu
+          still
           commands={matches}
           activeIndex={selectedIndex}
           onHover={(index) => picker.send({type: 'navigate to', index})}
@@ -249,6 +250,7 @@ function Menu({
   onLeave,
   keyboard,
   empty = false,
+  still = false,
 }: {
   label?: string
   commands: ReadonlyArray<MenuItem>
@@ -259,6 +261,7 @@ function Menu({
   onLeave?: () => void
   keyboard?: {next: () => void; previous: () => void}
   empty?: boolean
+  still?: boolean
 }) {
   const activeId = commands[activeIndex]?.id
   const list = useRef<HTMLUListElement>(null)
@@ -279,7 +282,7 @@ function Menu({
   }, [activeId])
 
   return (
-    <FloatingSurface>
+    <FloatingSurface still={still}>
       {empty ? (
         <p className={styles.noMatches}>Nothing matches that</p>
       ) : (

@@ -62,6 +62,11 @@ function EmbedLinkPrompt({blockKey, autoFocus}: {blockKey: string; autoFocus: bo
         <FieldInput
           autoFocus={autoFocus}
           aria-label="Embed link"
+          inputMode="url"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
           data-calm-field={`${blockKey}.url`}
           placeholder="Paste a YouTube, Vimeo or Spotify link"
           value={draft}

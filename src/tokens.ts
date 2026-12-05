@@ -51,7 +51,7 @@ export const palette: Record<Scheme, Palette> = {
 }
 
 export const fonts = {
-  prose: '"Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif',
+  prose: '"Newsreader Variable", "Newsreader", "Newsreader Fallback", Georgia, "Times New Roman", serif',
   ui: '"Figtree Variable", "Figtree", ui-sans-serif, system-ui, sans-serif',
   mono: 'ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace',
 } as const
