@@ -10,7 +10,7 @@ import {OpenInWritingRoomAction} from './room/OpenInWritingRoomAction'
 import {RoomAwareNavbar} from './room/RoomAwareNavbar'
 import {resolveKinds} from './room/kinds'
 import {ROOM_ROUTES, roomState} from './room/room-route'
-import {WritingRoomTool} from './room/WritingRoomTool'
+import {LazyWritingRoomTool} from './room/LazyWritingRoomTool'
 
 /**
  * A full-screen Studio Tool for writing documents. Doesn't register document types: add
@@ -31,7 +31,7 @@ export const writingRoom = definePlugin<WritingRoomOptions | void>((options) => 
         name: TOOL_NAME,
         title: 'Writing Room',
         icon: ComposeIcon,
-        component: WritingRoomTool,
+        component: LazyWritingRoomTool,
         options: config,
         router: route.create(
           '/',
