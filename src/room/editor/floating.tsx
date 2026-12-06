@@ -68,8 +68,20 @@ export function useViewportChanges(onChange: () => void) {
 }
 
 /** Never bigger than the window, so `Floating`'s clamp always fits it. */
-export function FloatingSurface({round, className, ...props}: {round?: boolean} & ComponentProps<'div'>) {
-  return <div {...props} className={cx(styles.surface, className)} data-round={round || undefined} />
+export function FloatingSurface({
+  round,
+  still,
+  className,
+  ...props
+}: {round?: boolean; still?: boolean} & ComponentProps<'div'>) {
+  return (
+    <div
+      {...props}
+      className={cx(styles.surface, className)}
+      data-round={round || undefined}
+      data-still={still || undefined}
+    />
+  )
 }
 
 /** A line of buttons in a round {@link FloatingSurface}. */

@@ -1,5 +1,12 @@
 const IMAGE_REF = /^image-([A-Za-z0-9]+)-(\d+x\d+)-([a-z]+)$/
 
+export function imageSize(ref: string | undefined): {width: number; height: number} | null {
+  const match = ref?.match(IMAGE_REF)
+  if (!match) return null
+  const [width, height] = match[2]!.split('x').map(Number)
+  return width && height ? {width, height} : null
+}
+
 export function imageUrl(
   ref: string | undefined,
   {projectId, dataset}: {projectId: string; dataset: string},

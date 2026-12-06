@@ -82,6 +82,11 @@ export function LinkPopover({scheme, editorFocused}: {scheme: string; editorFocu
           <FloatingInput
             autoFocus
             aria-label="Link address"
+            inputMode="url"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="done"
             value={draft}
             onChange={(event) => setDraft(event.currentTarget.value)}
             onKeyDown={(event) => {

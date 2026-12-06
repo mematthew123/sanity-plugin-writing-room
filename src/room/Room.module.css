@@ -82,7 +82,9 @@
   grid-template-columns: 1fr minmax(0, auto) 1fr;
   align-items: end;
   gap: var(--calm-space-md);
-  padding: var(--calm-space-md) var(--calm-space-lg);
+  padding: var(--calm-space-md) max(var(--calm-space-lg), env(safe-area-inset-right, 0px))
+    max(var(--calm-space-md), env(safe-area-inset-bottom, 0px))
+    max(var(--calm-space-lg), env(safe-area-inset-left, 0px));
   pointer-events: none;
 
   @media (max-width: 64rem) {
@@ -90,7 +92,8 @@
   }
 
   @media (max-width: 40rem) {
-    padding-inline: var(--calm-space-sm);
+    padding-inline: max(var(--calm-space-sm), env(safe-area-inset-left, 0px))
+      max(var(--calm-space-sm), env(safe-area-inset-right, 0px));
   }
 }
 

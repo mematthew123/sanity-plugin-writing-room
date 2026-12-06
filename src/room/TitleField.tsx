@@ -107,6 +107,7 @@ export function TitleField({
       value={title ?? ''}
       placeholder="Title"
       aria-label="Title"
+      enterKeyHint="next"
       data-calm-field="title"
       spellCheck
       readOnly={readOnly}

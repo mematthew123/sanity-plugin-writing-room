@@ -1,6 +1,6 @@
 import {type BlockObjectRenderProps, type ContainerRenderProps} from '@portabletext/editor'
 import {useDataset, useProjectId} from 'sanity'
-import {imageUrl} from '../../../lib/image-url'
+import {imageSize, imageUrl} from '../../../lib/image-url'
 import {useBodyAllows} from '../allows'
 import {useBlockField} from '../use-block-field'
 import {Caption} from './Caption'
@@ -24,6 +24,7 @@ export function ImageBlock({
   const dataset = useDataset()
   const ref = (node.asset as {_ref?: string} | undefined)?._ref
   const src = imageUrl(ref, {projectId, dataset}, {width: ROOM_IMAGE_WIDTH})
+  const size = imageSize(ref)
   const alt = useBlockField(node._key, 'alt', node.alt)
   const caption = useBlockField(node._key, 'caption', node.caption)
   // A Studio's image type may have no alt or caption.
@@ -36,7 +37,14 @@ export function ImageBlock({
       {!captionInPlace && children}
       <Controls>
         {src ? (
-          <img className={styles.picture} src={src} alt={alt.value} draggable={false} />
+          <img
+            className={styles.picture}
+            src={src}
+            alt={alt.value}
+            width={size?.width}
+            height={size?.height}
+            draggable={false}
+          />
         ) : (
           <div className={styles.shimmer} role="status" aria-label="Uploading image" />
         )}

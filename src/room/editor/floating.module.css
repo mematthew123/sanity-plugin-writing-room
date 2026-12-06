@@ -15,6 +15,16 @@
   font-family: var(--calm-font-ui);
   font-size: var(--calm-type-ui-size);
   font-weight: var(--calm-weight-ui);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.root :where(button, a, label, [role='button'], [role='option'], [role='radio'], [role='menuitem']) {
+  touch-action: manipulation;
+}
+
+.root :where(button, [role='button'], [role='option'], [role='radio'], [role='menuitem']) {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* 24px is twice `EDGE` in floating.tsx. */
@@ -39,6 +49,10 @@
 
   @media (prefers-reduced-motion: no-preference) {
     animation: floatIn var(--calm-motion-gentle) var(--calm-motion-easing);
+
+    &[data-still] {
+      animation: none;
+    }
   }
 }
 

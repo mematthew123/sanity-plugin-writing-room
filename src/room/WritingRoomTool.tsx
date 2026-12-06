@@ -1,6 +1,7 @@
 import {css as roomCss, key as roomCssKey} from 'virtual:room-styles'
 import {cspNonce} from '../lib/csp-nonce'
 import {toScopedCss} from '../tokens'
+import {FONT_FALLBACK_CSS} from './font-fallback'
 import {Suspense, useEffect, useMemo, useState} from 'react'
 import {type Tool, useColorSchemeValue} from 'sanity'
 import {useRouter} from 'sanity/router'
@@ -40,7 +41,10 @@ export function WritingRoomTool({tool}: {tool: Tool<WritingRoomConfig>}) {
   // Scoped to the room's elements so the rest of the Studio is untouched. Each is a `<style>` rather
   // than an imported stylesheet, so the plugin needs no CSS loader, and is only on the page once the
   // room has been opened.
-  const tokensCss = useMemo(() => toScopedCss(ROOM_ELEMENTS, config.colors), [config.colors])
+  const tokensCss = useMemo(
+    () => `${toScopedCss(ROOM_ELEMENTS, config.colors)}\n${FONT_FALLBACK_CSS}`,
+    [config.colors],
+  )
   const nonce = useMemo(cspNonce, [])
   const opened = openedDocument(
     state,

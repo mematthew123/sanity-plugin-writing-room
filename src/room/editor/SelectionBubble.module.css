@@ -21,8 +21,14 @@
     color: var(--calm-color-accent);
   }
 
-  &:hover {
+  &:active {
     background: var(--calm-color-paper);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--calm-color-paper);
+    }
   }
 
   svg {

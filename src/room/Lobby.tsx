@@ -222,8 +222,8 @@ function Desk({kinds}: {kinds: WritingKind[]}) {
         <div className={styles.blank}>
           <h1 className={styles.blankTitle}>Nothing written yet</h1>
           <p className={styles.quiet}>Your first {names} starts with a title.</p>
-          {problem && <p className={styles.blankProblem} role="alert">{problem}</p>}
           <StartNew kinds={kinds} onProblem={setProblem} prominent />
+          {problem && <p className={styles.blankProblem} role="alert">{problem}</p>}
         </div>
       </>
     )
@@ -239,9 +239,9 @@ function Desk({kinds}: {kinds: WritingKind[]}) {
         <StartNew kinds={kinds} onProblem={setProblem} />
       </header>
       {problem && <p className={styles.problem} role="alert">{problem}</p>}
-      <section aria-labelledby="calm-continue">
-        <SectionLabel id="calm-continue">Continue writing</SectionLabel>
-        <Suspense fallback={<Placeholder className={styles.continuePlaceholder} />}>
+      <Suspense fallback={<ContinuePlaceholder />}>
+        <section aria-labelledby="calm-continue">
+          <SectionLabel id="calm-continue">Continue writing</SectionLabel>
           <Continue
             key={first.documentId}
             handle={first}
@@ -251,24 +251,33 @@ function Desk({kinds}: {kinds: WritingKind[]}) {
               setRemembered(null)
             }}
           />
-        </Suspense>
-      </section>
-      {others.length > 0 && (
-        <section className={styles.recent} aria-labelledby="calm-recent">
-          <SectionLabel id="calm-recent">Recent</SectionLabel>
-          <ul className={styles.rows}>
-            {others.map((handle) => (
-              <li key={handle.documentId}>
-                <Suspense fallback={<Placeholder className={styles.rowPlaceholder} />}>
-                  <Row handle={handle} kinds={kinds} />
-                </Suspense>
-              </li>
-            ))}
-          </ul>
         </section>
-      )}
-      <BrowseLink />
+        {others.length > 0 && (
+          <section className={styles.recent} aria-labelledby="calm-recent">
+            <SectionLabel id="calm-recent">Recent</SectionLabel>
+            <ul className={styles.rows}>
+              {others.map((handle) => (
+                <li key={handle.documentId}>
+                  <Suspense fallback={<Placeholder className={styles.rowPlaceholder} />}>
+                    <Row handle={handle} kinds={kinds} />
+                  </Suspense>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <BrowseLink />
+      </Suspense>
     </>
+  )
+}
+
+function ContinuePlaceholder() {
+  return (
+    <section aria-hidden>
+      <SectionLabel>Continue writing</SectionLabel>
+      <Placeholder className={styles.continuePlaceholder} />
+    </section>
   )
 }
 
@@ -278,7 +287,7 @@ function DeskPlaceholder() {
       <header className={styles.header}>
         <Greeting />
       </header>
-      <Placeholder className={styles.continuePlaceholder} aria-hidden />
+      <ContinuePlaceholder />
     </>
   )
 }
@@ -344,11 +353,12 @@ function Continue({
 
   const text = data?.text?.trim() ?? ''
   const words = countWords(text)
+  const title = data?.title?.trim()
 
   return (
     <div>
       <StateLink className={styles.continueLink} state={roomState(handle.documentId, handle.documentType, types)}>
-        <span className={styles.continueTitle}>{data?.title || 'Untitled'}</span>
+        <span className={styles.continueTitle}>{title || 'Untitled'}</span>
         <span className={styles.excerpt}>{text || 'Nothing written yet.'}</span>
         <span className={styles.continueFoot}>
           <span className={styles.meta}>
@@ -376,13 +386,16 @@ function Row({handle, kinds}: {handle: DocumentHandle; kinds: WritingKind[]}) {
   const types = useWritingTypes()
   const {data, kind, status, schedule, scheduleKnown} = useGlimpse(handle, kinds, ref)
   // Only a never-published document with no title and no words can be an abandoned start.
+  const title = data?.title?.trim()
   const maybeEmpty =
-    status.label === 'Draft' && scheduleKnown && schedule.kind === 'none' && !data?.title?.trim() && !data?.text?.trim()
+    status.label === 'Draft' && scheduleKnown && schedule.kind === 'none' && !title && !data?.text?.trim()
 
   return (
     <div className={styles.row} ref={ref}>
       <StateLink className={styles.rowLink} state={roomState(handle.documentId, handle.documentType, types)}>
-        <span className={styles.rowTitle} data-untitled={!data?.title || undefined}>{data?.title || 'Untitled'}</span>
+        <span className={styles.rowTitle} data-untitled={!title || undefined} title={title || undefined}>
+          {title || 'Untitled'}
+        </span>
         <span className={styles.meta}>
           {kinds.length > 1 && kind && <span>{kind.singular}</span>}
           <Status status={status} schedule={schedule} />

@@ -17,9 +17,15 @@
   cursor: pointer;
   transition: transform var(--calm-motion-press) var(--calm-motion-easing);
 
-  &:hover,
+  &:active,
   &:focus-visible {
     background: var(--calm-color-paper);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--calm-color-paper);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {

@@ -52,12 +52,16 @@
   }
 
   strong {
+    min-width: 0;
     font-weight: var(--calm-weight-ui-strong);
-    white-space: nowrap;
   }
 
   @media (max-width: 40rem) {
     flex-wrap: wrap;
+
+    &[data-caution] {
+      flex-wrap: nowrap;
+    }
   }
 
   & > svg {
@@ -93,6 +97,19 @@
   }
 }
 
+.labels {
+  display: inline-grid;
+  justify-items: center;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  & > [data-hidden] {
+    visibility: hidden;
+  }
+}
+
 .publishPill {
   min-height: 2.25rem;
   padding: var(--calm-space-sm) var(--calm-space-md);
@@ -107,8 +124,14 @@
     opacity var(--calm-motion-gentle) var(--calm-motion-easing),
     transform var(--calm-motion-press) var(--calm-motion-easing);
 
-  &:hover {
+  &:active {
     opacity: 0.9;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      opacity: 0.9;
+    }
   }
 
   &:disabled {

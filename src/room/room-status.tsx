@@ -66,10 +66,6 @@ const SAVING_DELAY_MS = 800
 
 const RoomSynced = createContext(true)
 
-/**
- * The Prose saves through the App SDK and Details through the Studio's own store, so the room is
- * only saved once both have caught up. Watched once here, for everything in the room that asks.
- */
 export function RoomSyncProvider({handle, children}: {handle: DocumentHandle; children: ReactNode}) {
   const proseSynced = useDocumentSyncStatus(handle) ?? true
   const details = useSyncState(handle.documentId, handle.documentType)
@@ -108,11 +104,6 @@ export function SaveState() {
   )
 }
 
-/**
- * The one place the room speaks up, at the foot of the page and clear of the Room Controls: a
- * problem the Writer needs to know about (it stays until dismissed or resolved), being offline,
- * or a passing notice such as "Published".
- */
 export function RoomMessage({
   problem,
   onDismissProblem,
@@ -185,7 +176,8 @@ export function RoomMessage({
 }
 
 export function StatusLabel({status, schedule}: {status: PostStatus; schedule: Schedule}) {
-  return <span className={styles.quiet}>{statusText(status, schedule)}</span>
+  const text = statusText(status, schedule)
+  return <span className={styles.quiet} title={text}>{text}</span>
 }
 
 /** Never recedes: writing alongside someone without knowing is unsettling. */
@@ -202,6 +194,18 @@ export function Presence({handle}: {handle: DocumentHandle}) {
   }
   const sentence = presenceSentence([...others.values()])
   return sentence ? <span className={styles.quiet} role="status">{sentence}</span> : null
+}
+
+function Labels({shown, all}: {shown: string; all: string[]}) {
+  return (
+    <span className={styles.labels}>
+      {all.map((label) => (
+        <span key={label} data-hidden={label === shown ? undefined : ''}>
+          {label}
+        </span>
+      ))}
+    </span>
+  )
 }
 
 /** Long enough for a save, a read of the saved draft, and a validation of it. */
@@ -221,12 +225,6 @@ type SavedDraft = Record<string, unknown> & {_rev?: string}
 
 const VALIDATION_QUIET_MS = 1500
 
-/**
- * Whether `validation` is a verdict on the document as it is now. For a moment after the room
- * opens, and after each edit, it reports no problems and isn't validating yet: that isn't a pass.
- * So it counts once a validation of this revision has been seen to finish, or, for a result that
- * was already there when the room opened, once it has stayed put for a while.
- */
 function useValidated({isValidating, revision}: {isValidating: boolean; revision?: string}): boolean {
   const [settled, setSettled] = useState<string | undefined>(undefined)
   const sawValidating = useRef(false)
@@ -516,13 +514,18 @@ export function PublishButton({
           setPhase('checking')
         }}
       >
-        {phase === 'publishing'
-          ? 'Publishing…'
-          : phase === 'scheduling'
-            ? 'Scheduling…'
-            : working
-              ? 'Checking…'
-              : label}
+        <Labels
+          shown={
+            phase === 'publishing'
+              ? 'Publishing…'
+              : phase === 'scheduling'
+                ? 'Scheduling…'
+                : working
+                  ? 'Checking…'
+                  : label
+          }
+          all={[label, 'Checking…', 'Publishing…', 'Scheduling…']}
+        />
       </button>
       {confirming && anchor && (
         <Floating anchor={anchor} placement="below" scheme={scheme} onKeyDown={onKeyDown}>
@@ -656,7 +659,7 @@ export function UnlockButton({
         aria-expanded={asking}
         onClick={() => setPhase(asking ? 'idle' : 'asking')}
       >
-        {phase === 'unlocking' ? 'Unlocking…' : 'Unlock'}
+        <Labels shown={phase === 'unlocking' ? 'Unlocking…' : 'Unlock'} all={['Unlock', 'Unlocking…']} />
       </QuietButton>
       {asking && anchor && (
         <Floating anchor={anchor} placement="below" scheme={scheme} onKeyDown={onKeyDown}>

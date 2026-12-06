@@ -28,10 +28,17 @@
   cursor: pointer;
   transition: transform var(--calm-motion-press) var(--calm-motion-easing);
 
-  &:hover,
+  &:active,
   &:focus-visible {
     background: var(--calm-color-paper);
     color: var(--calm-color-ink);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--calm-color-paper);
+      color: var(--calm-color-ink);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
