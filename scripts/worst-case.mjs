@@ -1,11 +1,5 @@
-// The room against the worst realistic writing, instead of the kind writing it was designed with.
-//
-//   node scripts/worst-case.mjs seed    draft documents (ids starting `worst-`) in the dataset from .env.local
-//   node scripts/worst-case.mjs clear   removes them, and their two pictures
-//
-// Drafts only: nothing is published, so no webhook runs. Open the dev Studio's Lobby afterwards;
-// they are the most recent, so they are what it shows. Each value is one a Writer could really
-// produce, or the longest the schema lets through.
+
+import {createHash} from 'node:crypto'
 import {existsSync} from 'node:fs'
 import {createClient} from '@sanity/client'
 import {PNG} from 'pngjs'
@@ -21,7 +15,10 @@ if (!projectId || !dataset || !token) {
 }
 
 const ID_PREFIX = 'worst-'
-const PICTURES = {tall: 'worst-tall.png', wide: 'worst-wide.png'}
+const PICTURES = {
+  tall: {filename: 'worst-tall.png', png: picture(640, 4500)},
+  wide: {filename: 'worst-wide.png', png: picture(4000, 200)},
+}
 const client = createClient({projectId, dataset, token, apiVersion: '2026-05-04', useCdn: false, perspective: 'raw'})
 
 let key = 0
@@ -171,8 +168,8 @@ function documents(tall, wide) {
 }
 
 async function pictureIds() {
-  return client.fetch('*[_type == "sanity.imageAsset" && originalFilename in $names]._id', {
-    names: Object.values(PICTURES),
+  return client.fetch('*[_type == "sanity.imageAsset" && sha1hash in $hashes]._id', {
+    hashes: Object.values(PICTURES).map(({png}) => createHash('sha1').update(png).digest('hex')),
   })
 }
 
@@ -186,14 +183,15 @@ async function clear() {
     for (const id of ids) sweep.delete(id)
     await sweep.commit()
   }
-  for (const id of await pictureIds()) await client.delete(id).catch(() => undefined)
-  return ids.length
+  const stuck = []
+  for (const id of await pictureIds()) await client.delete(id).catch(() => stuck.push(id))
+  return {removed: ids.length, stuck}
 }
 
 async function seed() {
   await clear()
-  const tall = await client.assets.upload('image', picture(640, 4500), {filename: PICTURES.tall})
-  const wide = await client.assets.upload('image', picture(4000, 200), {filename: PICTURES.wide})
+  const tall = await client.assets.upload('image', PICTURES.tall.png, {filename: PICTURES.tall.filename})
+  const wide = await client.assets.upload('image', PICTURES.wide.png, {filename: PICTURES.wide.filename})
   const made = []
   for (const {_id, ...document} of documents(tall._id, wide._id)) {
     await client.create({...document, _id: `drafts.${ID_PREFIX}${_id}`})
@@ -206,7 +204,12 @@ const command = process.argv[2]
 if (command === 'seed') {
   for (const id of await seed()) console.log(id)
 } else if (command === 'clear') {
-  console.log(`Removed ${await clear()} documents.`)
+  const {removed, stuck} = await clear()
+  console.log(`Removed ${removed} documents.`)
+  if (stuck.length > 0) {
+    console.error(`Could not remove ${stuck.length} of the pictures: ${stuck.join(', ')}. Run clear again once nothing uses them.`)
+    process.exitCode = 1
+  }
 } else {
   console.error('Usage: node scripts/worst-case.mjs seed|clear')
   process.exit(1)

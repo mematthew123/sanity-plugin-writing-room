@@ -524,7 +524,7 @@ export function PublishButton({
                   ? 'Checking…'
                   : label
           }
-          all={[label, 'Checking…', 'Publishing…', ...(canSchedule ? ['Scheduling…'] : [])]}
+          all={[label, 'Checking…', 'Publishing…', 'Scheduling…']}
         />
       </button>
       {confirming && anchor && (

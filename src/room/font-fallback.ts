@@ -18,5 +18,5 @@ export const FONT_FALLBACK_CSS = [
   fallback('Georgia', 'normal', '200 449', 0.954),
   fallback('Georgia', 'normal', '450 549', 0.976),
   fallback('Georgia Bold', 'normal', '550 800', 0.86),
-  fallback('Georgia Italic', 'italic', '200 800', 0.876),
+  fallback('Georgia Italic', 'italic', '200 549', 0.876),
 ].join('\n\n')
